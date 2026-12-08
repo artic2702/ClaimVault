@@ -38,8 +38,16 @@ A running log of what I built, learned, debugged, and decided in each phase (use
 - **`.env` interpolation (`${POSTGRES_PASSWORD}`) in `docker-compose.yml` + `.env.example`:** Avoids hardcoding even local credentials in Git-tracked files and validates `.gitignore` early.
 - **Omitted deprecated `version:` key in `docker-compose.yml`:** Follows modern Docker Compose v2+/v5 specification.
 
----
 
+
+
+
+
+
+
+
+---
+# 8/12/2026
 ## Phase 1: Full-Stack Skeleton (NestJS + Prisma + Redis + Next.js)
 
 ### What I Built
@@ -74,3 +82,4 @@ A running log of what I built, learned, debugged, and decided in each phase (use
 - **Zod v4 for env validation via NestJS 12 Standard Schema:** Reuses the same validation library as the frontend and fails fast on startup if `.env` is misconfigured.
 - **UUID primary keys + snake_case SQL mapping (`@map`/`@@map`):** Prevents sequential ID enumeration attacks and keeps Postgres SQL clean without quoted identifiers.
 - **Parallel health checks (`Promise.all`) + HTTP `503` on failure + fail-fast `ioredis` (`enableOfflineQueue: false`):** Prevents `/api/health` from hanging when Redis is down and gives cloud load balancers accurate HTTP status codes.
+
