@@ -83,3 +83,104 @@ A running log of what I built, learned, debugged, and decided in each phase (use
 - **UUID primary keys + snake_case SQL mapping (`@map`/`@@map`):** Prevents sequential ID enumeration attacks and keeps Postgres SQL clean without quoted identifiers.
 - **Parallel health checks (`Promise.all`) + HTTP `503` on failure + fail-fast `ioredis` (`enableOfflineQueue: false`):** Prevents `/api/health` from hanging when Redis is down and gives cloud load balancers accurate HTTP status codes.
 
+
+---
+# 9/12/2026
+## Phase 2: Authentication Backend (NestJS + Prisma + JWT + Cookies)
+
+### End-to-End Workflows Built
+
+#### 1. Register & Login Flow
+```text
+[ Client / Bruno ]  POST /api/auth/register  (or POST /api/auth/login)
+     │
+     ▼
+1. ThrottlerGuard (@Throttle: max 5 req / 60s)
+   • Blocks brute-force / bcrypt CPU DoS with 429 Too Many Requests.
+     │
+     ▼
+2. Global ValidationPipe (whitelist + forbidNonWhitelisted + transform) + DTOs
+   • RegisterDto: name (1–100), email (@IsEmail), password (8–72 chars).
+   • LoginDto: email (@IsEmail), password (@IsNotEmpty).
+   • Rejects bad input or sneaky extra fields (e.g. isAdmin) with 400 Bad Request.
+     │
+     ▼
+3. AuthController ──► AuthService
+   • Register: checks duplicate email (409), hashes password with bcrypt (cost 12),
+               saves via UsersService, returns safe PublicUser (never passwordHash).
+   • Login:    verifies password via bcrypt.compare(), returns same generic 401
+               ("Invalid email or password") for wrong email OR wrong password.
+               Signs 15m Access JWT (JWT_ACCESS_SECRET) + 7d Refresh JWT
+               (JWT_REFRESH_SECRET + unique jti UUID).
+               Stores SHA-256(refreshToken) in Postgres `refresh_tokens`.
+     │
+     ▼
+4. setAuthCookies() via @Res({ passthrough: true })
+   • Sets `access_token`  (httpOnly, sameSite: lax, path: /api,      maxAge: 15m)
+   • Sets `refresh_token` (httpOnly, sameSite: lax, path: /api/auth, maxAge: 7d)
+   • Returns JSON `{ user }` only — raw tokens never touch frontend JS.
+```
+
+#### 2. Protected Route (`GET /api/auth/me`) & Refresh Rotation Flow
+```text
+[ Client / Bruno ]  GET /api/auth/me  (Cookie: access_token=... attached automatically)
+     │
+     ▼
+1. cookieParser() ──► parses Cookie header into req.cookies
+     │
+     ▼
+2. @UseGuards(JwtAuthGuard)
+   • Extracts access_token cookie (or Authorization: Bearer header)
+   • Verifies signature & expiry with JWT_ACCESS_SECRET (401 if missing/tampered/expired)
+   • Attaches req.user = { id: payload.sub, email: payload.email }
+     │
+     ▼
+3. @CurrentUser() decorator ──► AuthController.me(user) ──► AuthService.getMe(user.id)
+   • Fetches fresh user from Postgres and returns PublicUser (200 OK).
+
+---
+
+[ Client / Bruno ]  POST /api/auth/refresh  (Cookie: refresh_token=...)
+     │
+     ▼
+1. Verify refresh JWT signature & expiry (JWT_REFRESH_SECRET)
+2. Lookup SHA-256(refreshToken) in Postgres `refresh_tokens`
+   • Already revoked (revoked_at != NULL)?
+     ──► REUSE DETECTED! Revoke ALL active tokens for that userId + clear cookies + 401!
+   • Active?
+     ──► Atomically revoke old row (`updateMany` where revokedAt: null),
+         issue fresh Access + Refresh pair, set new httpOnly cookies, return 200 `{ user }`.
+```
+
+### What I Built
+- **Database Schema (`apps/api/prisma/schema.prisma`):** Added `RefreshToken` model (`id` UUID, `userId` FK with `onDelete: Cascade`, unique `tokenHash`, `expiresAt`, optional `revokedAt`, `createdAt`, optional `userAgent`, `@@index([userId])`, mapped to `refresh_tokens`) + `refreshTokens` back-relation on `User`. Applied `add_refresh_tokens` migration and inspected generated SQL + DBeaver.
+- **Users & Auth Modules:** Built `UsersModule`/`UsersService` (case-insensitive email normalization) and `AuthModule`/`AuthController`/`AuthService`.
+- **DTO Validation:** Installed `class-validator` & `class-transformer`, created `RegisterDto` and `LoginDto`, and enabled global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`).
+- **Password & Token Security:** Installed `bcrypt` (cost factor 12), `@nestjs/jwt`, `cookie-parser`, and `@nestjs/throttler` (v6.8.0). Added Zod startup validation (`min(32)`) for two separate secrets (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`).
+- **Endpoints Built & Verified:**
+  - `POST /api/auth/register` (`201`, `409` duplicate email, `400` bad input, `429` rate limit)
+  - `POST /api/auth/login` (`200`, generic `401`, sets `httpOnly` cookies, `429` rate limit)
+  - `GET /api/auth/me` (protected by `JwtAuthGuard` + `@CurrentUser()`, `200` or `401`)
+  - `POST /api/auth/refresh` (single-use rotation + atomic revocation + full-session reuse detection)
+  - `POST /api/auth/logout` (idempotent token revocation + cookie clearing)
+- **Live Security Attack Testing:** Tested and verified defenses against tampered JWT (`401`), expired JWT (`401`), replayed refresh token revoking even unused sibling tokens (`401`), missing cookie (`401`), SQL injection (`400` + Prisma parameterized `401`), and 10 rapid logins (`429` from attempt #6 onward).
+- **API Collection:** Added Git-tracked Bruno collection in `bruno/claimvault/`.
+
+### What I Learned
+- **AuthN vs. AuthZ:** Authentication (`401`, who are you?) vs. Authorization (`403`, what are you allowed to touch?).
+- **Password hashing:** Why fast hashes (SHA-256) fail for human passwords, how `bcrypt` embeds random salts (`$2b$12$<salt><hash>`) and uses cost factor 12, and why `bcrypt` caps input at 72 bytes.
+- **JWT anatomy:** `header.payload.signature` — Base64 payload is readable (never store secrets!) but unforgeable without the server secret. Why two tokens (`15m` access + `7d` refresh) and two different signing secrets are essential.
+- **Cookies & Flags:** Why `httpOnly` protects against XSS while `sameSite: 'lax'` + strict CORS protect against CSRF, why `refresh_token` is scoped to `path: '/api/auth'`, and why `clearCookie` must match the exact same `path`.
+- **Refresh Rotation & Reuse Detection:** Single-use refresh tokens catch stolen sessions automatically and trigger a full-user token wipe; atomic `updateMany({ where: { id, revokedAt: null } })` closes concurrent race conditions.
+- **NestJS pipeline:** Guards (`CanActivate`) + custom parameter decorators (`@CurrentUser`), `ValidationPipe` preventing Mass Assignment, `@Res({ passthrough: true })`, and `APP_GUARD` for `ThrottlerGuard`.
+
+### Mistakes & Real Bugs Debugged
+- **Stray folder outside `src/`:** Created `apps/api/users/users.service.ts` outside `src/`; moved cleanly into `apps/api/src/users/` to match `tsconfig.build.json` `rootDir: "./src"`.
+- **Prisma schema review fixes:** Caught PascalCase singular model naming (`RefreshToken`), required back-relation on `User`, optional `?` placement (`DateTime?`, not `?DateTime`), `tokenHash` naming, and adding `@@index([userId])` since Postgres does not auto-index foreign keys.
+- **Bruno JSON testing:** Spotted empty body sent from Params tab and strict JSON rejecting a trailing comma on the last property.
+
+### Key Decisions & Why
+- **`class-validator` + `class-transformer` for API DTOs (keeping Zod for env & frontend):** Works natively with NestJS's global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`) and future Swagger docs.
+- **Direct `JwtAuthGuard` (`CanActivate`) instead of `@nestjs/passport`:** Zero extra Passport boilerplate; 25 transparent lines that are easy to reason about and explain in interviews.
+- **Explicit `toPublicUser()` allow-list instead of `delete user.passwordHash`:** Guarantees newly added sensitive columns can never leak accidentally.
+- **Unique `jti` UUID in refresh JWTs + SHA-256 DB hashing:** Prevents same-second login collisions on `UNIQUE(token_hash)` and makes a leaked `refresh_tokens` table useless.
