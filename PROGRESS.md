@@ -184,3 +184,87 @@ A running log of what I built, learned, debugged, and decided in each phase (use
 - **Direct `JwtAuthGuard` (`CanActivate`) instead of `@nestjs/passport`:** Zero extra Passport boilerplate; 25 transparent lines that are easy to reason about and explain in interviews.
 - **Explicit `toPublicUser()` allow-list instead of `delete user.passwordHash`:** Guarantees newly added sensitive columns can never leak accidentally.
 - **Unique `jti` UUID in refresh JWTs + SHA-256 DB hashing:** Prevents same-second login collisions on `UNIQUE(token_hash)` and makes a leaked `refresh_tokens` table useless.
+
+
+---
+# 22/12/2026
+## Phase 3: Authentication Frontend (Next.js 16 + TanStack Query + React Hook Form + Zod)
+
+### End-to-End Workflows Built
+
+#### 1. Browser Login, Shared Cache & Protected Route Navigation
+```text
+[ Browser: /login ]  User submits Email + Password
+     │
+     ▼
+1. React Hook Form + Zod (loginSchema)
+   • Validates input in-browser in 0ms (no network call if invalid).
+   • Sanitizes `?from=` redirect param (`startsWith('/') && !startsWith('//')`)
+     to block Open Redirect phishing attacks.
+     │
+     ▼
+2. useMutation ──► apiFetch('/auth/login', { credentials: 'include' })
+   • NestJS sets 3 httpOnly cookies (`access_token` path `/api`,
+     `refresh_token` path `/api/auth`, `auth_session` path `/`).
+   • NestJS returns `{ user }` JSON (raw JWTs never touch browser JS).
+     │
+     ▼
+3. queryClient.setQueryData(['auth', 'me'], data.user) ──► router.push('/dashboard')
+   • Pre-warms TanStack Query cache so `/dashboard` renders user info immediately.
+     │
+     ▼
+4. Next.js 16 `src/proxy.ts` (First UX Layer) + `DashboardLayout` (Client Guard)
+   • `proxy.ts` checks `auth_session` cookie before rendering:
+     - Guest on `/dashboard/*` ──► 307 Redirect to `/login?from=/dashboard`
+     - Logged-in user on `/login` or `/register` ──► 307 Redirect to `/dashboard`
+   • `DashboardLayout` + `DashboardPage` both call `useCurrentUser()`, sharing
+     one cached `GET /api/auth/me` result with zero duplicate network requests.
+```
+
+#### 2. Silent Token Refresh & Single-Flight Concurrency Lock
+```text
+[ Multiple Components ]  Req 1 (/auth/me), Req 2, Req 3 all return 401 simultaneously
+     │
+     ▼
+apiFetch() checks `!NO_REFRESH_PATHS.has(path)` ──► calls refreshAccessToken()
+     │
+     ├── Req 1 sees `refreshPromise === null`:
+     │     Starts ONE `POST /api/auth/refresh` (`credentials: 'include'`)
+     │     and stores the in-flight Promise in `refreshPromise`.
+     │
+     └── Req 2 & Req 3 see `refreshPromise !== null`:
+           Wait on Req 1's exact Promise (0 extra refresh calls — prevents
+           triggering Phase 2's backend Refresh Token Reuse Detection!).
+     │
+     ▼
+Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
+     ├── 200 OK (new httpOnly cookies stored by browser):
+     │     Req 1, Req 2, Req 3 each retry `performFetch()` at most ONCE ──► 200 OK!
+     └── 401 Failed (7d session expired/revoked; backend `clearAuthCookies` wipes all 3 cookies):
+           Throws `ApiError(401)` ──► `useCurrentUser` returns `null` ──► `router.replace('/login')`.
+```
+
+### What I Built
+- **Typed Fetch Client (`apps/web/src/lib/api.ts`):** Built `ApiError` (`status` + parsed NestJS string/array `message`) and generic `apiFetch<T>` with `credentials: 'include'`, path normalization, conditional `Content-Type: application/json` (avoiding unnecessary CORS preflight `OPTIONS` on `GET` requests), and single-flight silent refresh on `401`.
+- **TanStack Query Setup (`apps/web/src/components/QueryProvider.tsx`):** Wrapped `RootLayout` children in a `'use client'` `QueryProvider` (keeping `layout.tsx` a Server Component for `metadata`) using `useState(() => new QueryClient(...))` so caches are isolated per user/tab.
+- **Zod v4 Validation Schemas (`apps/web/src/lib/validations/auth.ts`):** Authored `registerSchema`, `loginSchema` (using Zod v4 top-level `z.email()`), inferred form types (`RegisterInput`, `LoginInput`), and `PublicUser` / `AuthResponse` interfaces.
+- **Register & Login Pages (`apps/web/src/app/register/page.tsx`, `apps/web/src/app/login/page.tsx`):** Built uncontrolled forms with `react-hook-form` + `zodResolver`, field-level validation errors, server error alerts, loading button states, `<Suspense>` around `useSearchParams()`, Open Redirect sanitization, and cache pre-population on login.
+- **Current User Hook (`apps/web/src/hooks/useCurrentUser.ts`):** Wrapped `GET /api/auth/me` in `useQuery` (`['auth', 'me']`), returning `null` cleanly on `401` (guest state) while preserving `isError` for real network/5xx failures.
+- **Next.js 16 Route Proxy (`apps/web/src/proxy.ts` + `auth_session` hint cookie in `apps/api/src/auth/auth-cookies.ts`):** Added a 7-day zero-secret `httpOnly` `auth_session` cookie (`Path: /`) alongside path-scoped JWT cookies (`/api` and `/api/auth`), and implemented Next.js 16's `proxy.ts` (`matcher: ['/dashboard/:path*', '/login', '/register']`).
+- **Protected Dashboard Layout & Page (`apps/web/src/app/dashboard/layout.tsx`, `apps/web/src/app/dashboard/page.tsx`):** Built shared top navbar displaying user name/email, `useEffect` fallback redirect, offline retry card, and Logout `useMutation` clearing cookies + TanStack Query memory cache via `router.replace('/login')`.
+
+### What I Learned
+- **Cross-Origin Cookie Mechanics:** Why `fetch` requires `credentials: 'include'` paired with backend CORS `{ origin: 'http://localhost:3000', credentials: true }`, how browser cookie `Path` scoping (`/api` vs `/api/auth` vs `/`) controls which URLs receive cookies and show them in DevTools, and why `document.cookie` returns `""` for `httpOnly` tokens.
+- **Controlled vs. Uncontrolled Forms:** Why `React Hook Form` (uncontrolled inputs via refs) avoids full-form re-renders on every keystroke compared to plain `useState`, and why client Zod validation is for instant UX while backend NestJS DTO validation is the real security boundary.
+- **TanStack Query Server State:** Queries (`SELECT`, cached & deduplicated across Navbar and Dashboard by key `['auth', 'me']`) vs. Mutations (`INSERT/DELETE`, tracking `isPending`/`error` and updating/clearing cache on login & logout).
+- **Silent Refresh Race Condition:** How parallel `401` responses calling single-use `/auth/refresh` simultaneously would trigger backend Refresh Token Reuse Detection and revoke the user's entire session — solved with a module-level single-flight `refreshPromise` lock.
+- **Layered Route Protection & Next.js 16 `proxy.ts`:** Next.js 16 renamed `middleware.ts` to `proxy.ts`; `proxy.ts` is purely a fast UX redirect layer, while NestJS `JwtAuthGuard` provides cryptographic authorization.
+- **Production Third-Party Cookie Architecture:** Why `vercel.app` + `onrender.com` turns API cookies into cross-site third-party cookies blocked by Brave/Safari, and the two production fixes: same parent custom domain (`app.claimvault.in` + `api.claimvault.in`) or Next.js `rewrites()` proxying `/api/*`.
+
+### Mistakes & Real Bugs Debugged
+- **Cookie `Path` Visibility in Brave DevTools & Next.js Proxy:** Observed live in Brave DevTools that `access_token` (`Path: /api`) and `refresh_token` (`Path: /api/auth`) were invisible on `localhost:3000/dashboard` and `localhost:4000/`, appearing only on `/api/auth/me`. Solved 7-day Next.js route detection without widening JWT cookie paths by adding a zero-secret `auth_session` hint cookie (`Path: /`) cleared automatically on logout or failed refresh.
+
+### Key Decisions & Why
+- **Next.js 16 `src/proxy.ts` instead of deprecated `src/middleware.ts`:** Follows current Next.js 16.5 conventions with zero build deprecation warnings and works cleanly with `cacheComponents: true`.
+- **Single-flight `refreshPromise` + `NO_REFRESH_PATHS` allow/deny design in `apiFetch`:** Centralizes silent refresh in one ~95-line zero-dependency wrapper, avoids refreshing on `401` login failures, prevents infinite loops, and protects single-use refresh rotation from concurrent races.
+- **Clearing TanStack Query cache + `router.replace('/login')` on Logout:** Prevents shared household devices from flashing the previous user's cached data or navigating back to `/dashboard` via browser Back history.
