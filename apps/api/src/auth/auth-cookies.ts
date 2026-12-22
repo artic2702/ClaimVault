@@ -6,6 +6,7 @@ import {
 
 export const ACCESS_COOKIE_NAME = 'access_token';
 export const REFRESH_COOKIE_NAME = 'refresh_token';
+export const SESSION_HINT_COOKIE_NAME = 'auth_session';
 
 function baseCookieOptions(): CookieOptions {
   return {
@@ -33,6 +34,12 @@ export function setAuthCookies(
     path: '/api/auth',
     maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
   });
+
+  res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
+    ...base,
+    path: '/',
+    maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+  });
 }
 
 export function clearAuthCookies(res: Response): void {
@@ -40,4 +47,5 @@ export function clearAuthCookies(res: Response): void {
 
   res.clearCookie(ACCESS_COOKIE_NAME, { ...base, path: '/api' });
   res.clearCookie(REFRESH_COOKIE_NAME, { ...base, path: '/api/auth' });
+  res.clearCookie(SESSION_HINT_COOKIE_NAME, { ...base, path: '/' });
 }
