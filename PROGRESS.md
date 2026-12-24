@@ -386,3 +386,42 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Files are checked by size and first bytes, not scanned for viruses.
 - Not tested on a real phone. HEIC photos depend on the browser being able to open them.
 - The bucket's CORS rule and the web address must be updated at deployment. AWS access ends on 27/03/2027, so files must be moved before then.
+
+
+---
+## Phase 6: Warranties and the Expiring-Soon Dashboard
+
+### What Was Built
+- A standard and an extended warranty per item, with provider, dates, coverage and claim phone number.
+- Status worked out from the end date: active, expiring soon (30 days or less), expired, no warranty.
+- Home shows what ends next, a count per status and the items expiring soon. Items can be filtered by status and start with what ends first.
+- Call to claim phones the company whose warranty covers today.
+
+### Files and Modules Added
+- **`apps/api/src/warranties`**: `POST /items/:itemId/warranties`, `PUT` and `DELETE .../:id`.
+- **`apps/api/src/items`**: `warranty-status.ts`, `GET /items/summary`, the `warranty` filter and `sortBy=warrantyEnd`.
+- **`apps/api/src/common`**: `dates.ts` (was `today.ts`) and `transforms.ts`.
+- **Migration `add_warranties`**: `warranties` and `items.warranty_end`.
+- **`apps/web`**: `WarrantyForm`, `WarrantyCard`, `EndsNextCard`, `useLeaveGuard` (moved out of `ItemForm`), `lib/today.ts`.
+
+### Decisions & Why
+- **The status is never stored:** it changes as days pass. Rejected a status column with a nightly job, which is wrong whenever the job fails.
+- **`items.warranty_end` is stored**, because lists sort and page by it. It changes only in one function, in one transaction, with the item row locked.
+- **One warranty of each type**, enforced by a unique index, so two people saving at once can't create a duplicate.
+- **"Ending first" is two queries joined:** covered items by soonest end, then expired ones by most recent, then none. One `ORDER BY` can't do both directions.
+- **`PUT` for warranties:** the two dates depend on each other, so both are always sent.
+
+### Problems & Fixes
+- **Two dates for "today":** the web kit used the device's date, the API used India's. Both now use India's.
+- **A browser check failed on Delete item:** the Next.js development badge covered the button. It is not in the production build, so the check now hides it.
+
+### Test Results
+- API: 115 e2e and 4 unit tests pass, including the 30/31-day edges, simultaneous adds and paging with six page sizes.
+- With 100,000 items, the list and count queries use the new index and take under 0.5 ms.
+- Browser (Edge): 46 warranty checks pass, and all earlier flows pass again. axe found no WCAG A/AA problems, light and dark. Typecheck, lint and production build pass.
+
+### Open Issues
+- A gap between the standard and extended warranty counts as covered in the countdown.
+- An item can't have a third cover, such as insurance.
+- Nothing notifies the user yet. That is Phase 7.
+- Not tested on a real phone.
