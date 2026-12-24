@@ -1,0 +1,11 @@
+meta {
+  name: Delete Photo
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/items/{{itemId}}/photos/{{photoId}}
+  body: none
+  auth: none
+}

@@ -9,6 +9,7 @@ import { envSchema } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PhotosModule } from './photos/photos.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { VaultsModule } from './vaults/vaults.module.js';
 
@@ -34,6 +35,7 @@ import { VaultsModule } from './vaults/vaults.module.js';
     AuthModule,
     VaultsModule,
     ItemsModule,
+    PhotosModule,
   ],
   controllers: [AppController],
   providers: [

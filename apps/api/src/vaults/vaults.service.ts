@@ -5,9 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Vault, VaultMember } from '../generated/prisma/client.js';
+import type { Prisma, Vault, VaultMember } from '../generated/prisma/client.js';
 import { VaultRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { FileCleanupService } from '../storage/file-cleanup.service.js';
 import { createInviteCode } from './invite-code.js';
 
 const INVITE_DAYS = 7;
@@ -54,6 +55,15 @@ export function canDeleteItems(
   return member.role === VaultRole.OWNER || member.canDelete;
 }
 
+/** The same rule as a database filter, for use inside a delete. */
+export function vaultWhereCanDelete(userId: string): Prisma.VaultWhereInput {
+  return {
+    members: {
+      some: { userId, OR: [{ role: VaultRole.OWNER }, { canDelete: true }] },
+    },
+  };
+}
+
 function toSummary(member: VaultMember & { vault: Vault }): VaultSummary {
   return {
     id: member.vaultId,
@@ -83,7 +93,10 @@ function inviteNotFound(): NotFoundException {
 
 @Injectable()
 export class VaultsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly fileCleanup: FileCleanupService,
+  ) {}
 
   /** The user's vaults, personal first, then in the order they joined. */
   async findAllForUser(userId: string): Promise<VaultSummary[]> {
@@ -137,10 +150,11 @@ export class VaultsService {
     return toSummary(await this.getMembership(userId, vaultId));
   }
 
-  /** Also deletes every item in the vault. */
+  /** Also deletes every item in the vault, and their photos. */
   async remove(userId: string, vaultId: string): Promise<void> {
     await this.assertFamilyOwner(userId, vaultId);
     await this.prisma.vault.deleteMany({ where: { id: vaultId } });
+    void this.fileCleanup.run();
   }
 
   /** Replaces any earlier code, which stops working at once. */

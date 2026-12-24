@@ -16,6 +16,8 @@ export interface Item {
   shopName: string | null;
   notes: string | null;
   attributes: Record<string, unknown> | null;
+  /** Temporary link to the newest product photo. */
+  photoUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }

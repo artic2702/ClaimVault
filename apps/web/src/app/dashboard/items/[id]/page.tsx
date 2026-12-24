@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ItemLoader } from '@/components/ItemLoader';
+import { ItemPhotos } from '@/components/ItemPhotos';
 import { useToast } from '@/components/ToastProvider';
 import {
   AppBar,
@@ -17,6 +18,7 @@ import {
   ItemThumb,
 } from '@/components/ui';
 import { useDeleteItem } from '@/hooks/useItems';
+import { usePhotos } from '@/hooks/usePhotos';
 import { useVaults } from '@/hooks/useVaults';
 import { errorText } from '@/lib/api';
 import { EXTRA_FIELDS, type Item } from '@/lib/validations/item';
@@ -27,6 +29,7 @@ function ItemDetail({ item }: { item: Item }) {
   const { data: vaults } = useVaults();
   const vault = vaults?.find(({ id }) => id === item.vaultId);
   const deleteItem = useDeleteItem(item.id);
+  const photoCount = usePhotos(item.id).data?.length ?? 0;
   const [isConfirming, setConfirming] = useState(false);
 
   const category = CATEGORY[item.category].label;
@@ -104,7 +107,7 @@ function ItemDetail({ item }: { item: Item }) {
         )}
 
         <div className="cv-title">
-          <ItemThumb category={item.category} />
+          <ItemThumb category={item.category} photo={item.photoUrl} />
           <div>
             <h1>{item.name}</h1>
             <p className="cv-muted">
@@ -115,19 +118,22 @@ function ItemDetail({ item }: { item: Item }) {
           </div>
         </div>
 
-        <Card icon="receipt-indian-rupee" title="Details">
-          <dl className="cv-dl">
-            {details.map(
-              ([label, value]) =>
-                value && (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ),
-            )}
-          </dl>
-        </Card>
+        <div className="cv-cols">
+          <Card icon="receipt-indian-rupee" title="Details">
+            <dl className="cv-dl">
+              {details.map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+          </Card>
+          <ItemPhotos itemId={item.id} canDelete={vault?.canDelete ?? false} />
+        </div>
         {deleteButton(true)}
       </div>
 
@@ -141,7 +147,11 @@ function ItemDetail({ item }: { item: Item }) {
         onConfirm={onDelete}
       >
         <p>
-          {item.name} and its details will be deleted. You can’t undo this.
+          {item.name}
+          {photoCount === 0
+            ? ' and its details'
+            : `, its details and ${photoCount === 1 ? '1 photo' : `${photoCount} photos`}`}{' '}
+          will be deleted. You can’t undo this.
         </p>
       </Dialog>
     </>

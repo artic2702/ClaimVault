@@ -7,7 +7,9 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { StorageService } from '../src/storage/storage.service.js';
 import { UsersService } from '../src/users/users.service.js';
+import { FakeStorage } from './fake-storage.js';
 
 export interface TestUser {
   id: string;
@@ -20,12 +22,16 @@ export interface TestUser {
 export interface TestContext {
   app: INestApplication<App>;
   prisma: PrismaService;
+  storage: FakeStorage;
   createUser(name: string): Promise<TestUser>;
   reset(): Promise<void>;
 }
 
 export async function createTestApp(): Promise<TestContext> {
+  const storage = new FakeStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(StorageService)
+    .useValue(storage)
     // Rate limits would otherwise fail tests that send many quick requests.
     .overrideProvider(ThrottlerStorage)
     .useValue({
@@ -53,6 +59,7 @@ export async function createTestApp(): Promise<TestContext> {
   return {
     app,
     prisma,
+    storage,
     async createUser(userName) {
       const user = await app.get(UsersService).create({
         email: `${userName.toLowerCase()}@example.com`,
@@ -78,6 +85,8 @@ export async function createTestApp(): Promise<TestContext> {
     async reset() {
       await prisma.vault.deleteMany();
       await prisma.user.deleteMany();
+      await prisma.deletedFile.deleteMany();
+      storage.reset();
     },
   };
 }

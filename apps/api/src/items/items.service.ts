@@ -3,10 +3,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Item, Prisma } from '../generated/prisma/client.js';
-import { type ItemCategory, VaultRole } from '../generated/prisma/enums.js';
+import type { Item, ItemPhoto, Prisma } from '../generated/prisma/client.js';
+import { type ItemCategory, PhotoType } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { VaultsService } from '../vaults/vaults.service.js';
+import { FileCleanupService } from '../storage/file-cleanup.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import {
+  VaultsService,
+  vaultWhereCanDelete,
+} from '../vaults/vaults.service.js';
 import type { CreateItemDto } from './dto/create-item.dto.js';
 import type { ListItemsQueryDto } from './dto/list-items-query.dto.js';
 import type { UpdateItemDto } from './dto/update-item.dto.js';
@@ -27,6 +32,8 @@ export interface SerializedItem {
   shopName: string | null;
   notes: string | null;
   attributes: Prisma.JsonValue;
+  /** Temporary link to the newest product photo. */
+  photoUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,11 +54,23 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, '\\$&');
 }
 
+const withProductPhoto = {
+  photos: {
+    where: { type: PhotoType.PRODUCT, uploadedAt: { not: null } },
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+  },
+} satisfies Prisma.ItemInclude;
+
+type ItemWithPhoto = Item & { photos: ItemPhoto[] };
+
 @Injectable()
 export class ItemsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly vaultsService: VaultsService,
+    private readonly storage: StorageService,
+    private readonly fileCleanup: FileCleanupService,
   ) {}
 
   async create(userId: string, dto: CreateItemDto): Promise<SerializedItem> {
@@ -65,6 +84,7 @@ export class ItemsService {
         purchaseDate: toDbDate(purchaseDate),
         attributes: validateItemAttributes(dto.category, attributes),
       },
+      include: withProductPhoto,
     });
     return this.toSerializedItem(item);
   }
@@ -111,12 +131,15 @@ export class ItemsService {
         ],
         skip: (page - 1) * limit,
         take: limit,
+        include: withProductPhoto,
       }),
       this.prisma.item.count({ where }),
     ]);
 
     return {
-      items: items.map((item) => this.toSerializedItem(item)),
+      items: await Promise.all(
+        items.map((item) => this.toSerializedItem(item)),
+      ),
       total,
       page,
       limit,
@@ -169,6 +192,7 @@ export class ItemsService {
           attributesToCheck,
         ),
       },
+      include: withProductPhoto,
     });
     return this.toSerializedItem(item);
   }
@@ -177,19 +201,12 @@ export class ItemsService {
     // The permission is part of the delete itself, so it cannot be taken away
     // between a check and the delete.
     const { count } = await this.prisma.item.deleteMany({
-      where: {
-        id,
-        vault: {
-          members: {
-            some: {
-              userId,
-              OR: [{ role: VaultRole.OWNER }, { canDelete: true }],
-            },
-          },
-        },
-      },
+      where: { id, vault: vaultWhereCanDelete(userId) },
     });
-    if (count > 0) return;
+    if (count > 0) {
+      void this.fileCleanup.run();
+      return;
+    }
 
     await this.getVisibleItem(userId, id);
     throw new ForbiddenException(
@@ -198,15 +215,17 @@ export class ItemsService {
   }
 
   /** An item is visible only to members of the vault it is in. */
-  private async getVisibleItem(userId: string, id: string): Promise<Item> {
+  async getVisibleItem(userId: string, id: string): Promise<ItemWithPhoto> {
     const item = await this.prisma.item.findFirst({
       where: { id, vault: { members: { some: { userId } } } },
+      include: withProductPhoto,
     });
     if (!item) throw new NotFoundException('Item not found');
     return item;
   }
 
-  private toSerializedItem(item: Item): SerializedItem {
+  private async toSerializedItem(item: ItemWithPhoto): Promise<SerializedItem> {
+    const [photo] = item.photos;
     return {
       id: item.id,
       vaultId: item.vaultId,
@@ -222,6 +241,7 @@ export class ItemsService {
       shopName: item.shopName,
       notes: item.notes,
       attributes: item.attributes,
+      photoUrl: photo ? await this.storage.viewUrl(photo.storageKey) : null,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     };

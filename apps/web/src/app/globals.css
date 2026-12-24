@@ -52,8 +52,9 @@
   --scrim: rgb(12 10 9 / 0.55);
 }
 
-/* Set by THEME_SCRIPT in lib/theme.ts, from the Appearance setting. */
-:root[data-theme="dark"] {
+/* Set on <html> by THEME_SCRIPT in lib/theme.ts, from the Appearance setting.
+   The photo viewer is always dark, so it sets this on itself. */
+[data-theme="dark"] {
   color-scheme: dark;
   --background: var(--color-stone-950);
   --card: var(--color-stone-900);

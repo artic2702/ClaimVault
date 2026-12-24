@@ -346,3 +346,43 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 ### Open Issues
 - Ownership can't be handed to another member yet.
 - Join against cancel at the same moment is protected by a row lock, but that exact timing has no test.
+
+
+---
+## Phase 5: Item Photos in S3
+
+### What Was Built
+- Photos of the receipt, warranty card, product or anything else on every item: add from camera or gallery, view full screen with zoom, save, delete.
+- Files go straight between the browser and a private S3 bucket through links that expire. The API decides who gets a link and checks each file after upload.
+- Files are removed from S3 when their photo, item, vault or account is deleted.
+- The newest product photo is the item's picture in lists.
+
+### Files and Modules Added
+- **`apps/api/src/photos`**: `GET/POST /items/:itemId/photos`, `POST .../:id/complete`, `DELETE .../:id`.
+- **`apps/api/src/storage`**: `StorageService` (the only code that knows S3) and `FileCleanupService`.
+- **Migration `add_item_photos`**: `item_photos`, `deleted_files` and the trigger that fills it.
+- **`apps/web`**: `ItemPhotos`, `AddPhotoSheet`, `PhotoViewer`, `usePhotos`, `lib/photo-file.ts`.
+
+### Decisions & Why
+- **Presigned uploads:** photos never pass through the API. Rejected sending them through the API (slow, double traffic) and storing them in PostgreSQL (huge backups). The cost is a second "complete" request.
+- **The link fixes size, type and key, and works for one file only** (`If-None-Match`), so S3 itself refuses anything else.
+- **A database trigger records deleted files:** cascades delete photo rows without running our code. Rejected collecting keys in every delete function, because one forgotten place leaves private bills behind.
+- **Photos are shrunk to JPEG in the browser:** faster on mobile data, and it removes the hidden location. Rejected doing it on the server, which would need the file to pass through it.
+- **View links are signed on 5-minute steps**, so the address stays the same and the browser can reuse the photo.
+
+### Problems & Fixes
+- **S3 answers 403 for a missing file**, because the key may not list the bucket. Both 403 and 404 now mean "not there".
+- **Zooming drifted off-centre** when a photo was shorter than the screen, and **focus was lost when the viewer closed**. Both found by the browser checks.
+- **The dev API kept an old Prisma client:** the watcher read it while it was being written. Running `npx prisma generate` again fixed it.
+
+### Test Results
+- API: 91 e2e and 4 unit tests pass, with a fake S3. They cover strangers, members, wrong files, S3 being down and unfinished uploads.
+- Browser (Edge) with the real bucket: 45 checks pass, including failed and cancelled uploads, touch gestures, expired links, and files gone after deleting an item or vault. Phase 4 and 4B flows pass again.
+- axe found no WCAG A/AA problems on the photo screens, light and dark. Typecheck, lint and production build pass.
+
+### Open Issues
+- Only photos: a PDF invoice from an online shop can't be added yet.
+- A view link works for anyone who has it until it expires (10 minutes at most).
+- Files are checked by size and first bytes, not scanned for viruses.
+- Not tested on a real phone. HEIC photos depend on the browser being able to open them.
+- The bucket's CORS rule and the web address must be updated at deployment. AWS access ends on 27/03/2027, so files must be moved before then.

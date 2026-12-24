@@ -25,6 +25,15 @@ enum ItemCategory {
   @@map("item_category")
 }
 
+enum PhotoType {
+  RECEIPT
+  WARRANTY_CARD
+  PRODUCT
+  OTHER
+
+  @@map("photo_type")
+}
+
 enum VaultRole {
   OWNER
   MEMBER
@@ -43,6 +52,7 @@ model User {
   personalVault Vault?
   memberships   VaultMember[]
   itemsAdded    Item[]
+  photosAdded   ItemPhoto[]
 
   @@map("users")
 }
@@ -65,14 +75,14 @@ model RefreshToken {
 /// Holds items. Every user has one personal vault; family vaults have
 /// personalForUserId = null and any number of members.
 model Vault {
-  id                String   @id @default(uuid())
+  id                String    @id @default(uuid())
   name              String
-  personalForUserId String?  @unique @map("personal_for_user_id")
+  personalForUserId String?   @unique @map("personal_for_user_id")
   /// Lets anyone who has it join, until it expires or the owner turns it off.
   inviteCode        String?   @unique @map("invite_code")
   inviteExpiresAt   DateTime? @map("invite_expires_at")
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   personalForUser User?         @relation(fields: [personalForUserId], references: [id], onDelete: Cascade)
   members         VaultMember[]
@@ -116,9 +126,39 @@ model Item {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  vault     Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  vault     Vault       @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  createdBy User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos    ItemPhoto[]
 
   @@index([vaultId, createdAt])
   @@map("items")
+}
+
+/// A photo of an item. The file itself is in S3, under storageKey.
+model ItemPhoto {
+  id           String    @id @default(uuid())
+  itemId       String    @map("item_id")
+  uploadedById String?   @map("uploaded_by_id")
+  type         PhotoType
+  storageKey   String    @unique @map("storage_key")
+  /// In bytes. The upload link only accepts a file of exactly this size.
+  size         Int
+  /// Null until the file has arrived in S3 and passed its checks.
+  uploadedAt   DateTime? @map("uploaded_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  item       Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+  @@map("item_photos")
+}
+
+/// Files that must be removed from S3. A database trigger adds a row whenever
+/// an item_photos row is deleted, also when its item, vault or user goes.
+model DeletedFile {
+  storageKey String   @id @map("storage_key")
+  deletedAt  DateTime @default(now()) @map("deleted_at")
+
+  @@map("deleted_files")
 }

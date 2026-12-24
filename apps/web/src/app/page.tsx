@@ -65,6 +65,11 @@ export default function HomePage() {
             detail="Name, category and purchase date are enough. Add the rest when you have the bill in hand."
           />
           <ListRow
+            icon="camera"
+            title="Keep the bill"
+            detail="Photograph the bill and warranty card before they fade or get lost."
+          />
+          <ListRow
             icon="search"
             title="Find it in seconds"
             detail="Search by name, brand, shop or serial number."

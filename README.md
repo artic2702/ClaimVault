@@ -8,6 +8,7 @@ ClaimVault is a full-stack warranty and purchase tracker built for households in
 - **Backend (`apps/api`):** NestJS 12 (ESM + TypeScript), separate REST API
 - **Database:** PostgreSQL 16 + Prisma 7 (`@prisma/adapter-pg`)
 - **Cache / Queue:** Redis 7 + `ioredis` *(BullMQ coming in later phases)*
+- **Photo storage:** private AWS S3 bucket with presigned URLs
 - **Local Infrastructure:** Docker Compose (PostgreSQL 16 + Redis 7)
 
 ## Repository Structure
@@ -44,6 +45,16 @@ Copy-Item apps/web/.env.example apps/web/.env.local
 ```
 
 Make sure `POSTGRES_PASSWORD` in root `.env` matches the password inside `DATABASE_URL` in `apps/api/.env`.
+
+Photos need an S3 bucket. Fill in the `S3_` values in `apps/api/.env`:
+
+- **Bucket:** keep "Block all public access" on. Under Permissions, set this CORS rule:
+
+  ```json
+  [{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["*"] }]
+  ```
+
+- **IAM user:** allow only `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on `arn:aws:s3:::YOUR-BUCKET/items/*`, then create an access key.
 
 ### 2. Start PostgreSQL 16 & Redis 7
 
@@ -85,4 +96,4 @@ npm test
 npm run test:e2e
 ```
 
-The e2e tests create and use their own `claimvault_test` database.
+The e2e tests create and use their own `claimvault_test` database and a fake S3.
