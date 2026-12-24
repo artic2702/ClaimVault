@@ -1,0 +1,15 @@
+meta {
+  name: List Vaults
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/vaults
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("vaultId", res.body[0].id);
+}

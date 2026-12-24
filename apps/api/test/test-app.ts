@@ -1,0 +1,83 @@
+import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { UsersService } from '../src/users/users.service.js';
+
+export interface TestUser {
+  id: string;
+  /** Id of the user's personal vault. */
+  vaultId: string;
+  /** Value for the Cookie header. */
+  cookie: string;
+}
+
+export interface TestContext {
+  app: INestApplication<App>;
+  prisma: PrismaService;
+  createUser(name: string): Promise<TestUser>;
+  reset(): Promise<void>;
+}
+
+export async function createTestApp(): Promise<TestContext> {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    // Rate limits would otherwise fail tests that send many quick requests.
+    .overrideProvider(ThrottlerStorage)
+    .useValue({
+      increment: () =>
+        Promise.resolve({
+          totalHits: 1,
+          timeToExpire: 60,
+          isBlocked: false,
+          timeToBlockExpire: 0,
+        }),
+    })
+    .compile();
+
+  const app = moduleRef.createNestApplication<INestApplication<App>>();
+  configureApp(app);
+  await app.init();
+
+  const prisma = app.get(PrismaService);
+  const [{ name }] = await prisma.$queryRaw<{ name: string }[]>`
+    SELECT current_database()::text AS name`;
+  if (!name.endsWith('_test')) {
+    throw new Error(`Refusing to run tests against database "${name}"`);
+  }
+
+  return {
+    app,
+    prisma,
+    async createUser(userName) {
+      const user = await app.get(UsersService).create({
+        email: `${userName.toLowerCase()}@example.com`,
+        passwordHash: 'not-a-real-hash',
+        name: userName,
+      });
+      const token = await app.get(JwtService).signAsync(
+        { sub: user.id, email: user.email },
+        {
+          secret: app.get(ConfigService).get<string>('JWT_ACCESS_SECRET'),
+          expiresIn: 900,
+        },
+      );
+      const vault = await prisma.vault.findUniqueOrThrow({
+        where: { personalForUserId: user.id },
+      });
+      return {
+        id: user.id,
+        vaultId: vault.id,
+        cookie: `access_token=${token}`,
+      };
+    },
+    async reset() {
+      await prisma.vault.deleteMany();
+      await prisma.user.deleteMany();
+    },
+  };
+}

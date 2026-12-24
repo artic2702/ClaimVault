@@ -1,56 +1,86 @@
 'use client';
 
+import { LoadError } from '@/components/LoadError';
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  ItemRow,
+  Skeleton,
+} from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useCurrentVault, useRecentItems } from '@/hooks/useItems';
 
 export default function DashboardPage() {
   const { user } = useCurrentUser();
-  const firstName = user?.name.split(' ')[0] ?? 'there';
+  const vault = useCurrentVault();
+  const recent = useRecentItems(vault.data?.id);
+  const today = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Welcome back, {firstName}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Here is an overview of your household purchases and warranty status.
-        </p>
+    <div className="cv-page">
+      <div className="cv-hi">
+        <h1>Hello{user && `, ${user.name.split(' ')[0]}`}</h1>
+        <p>{today}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Active Warranties
-          </p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">0</p>
+      {vault.isError || recent.isError ? (
+        <LoadError
+          title="Your items didn’t load"
+          onRetry={() => (vault.isError ? vault.refetch() : recent.refetch())}
+        />
+      ) : !recent.data ? (
+        <div className="cv-late">
+          <Skeleton rows={4} height={72} />
         </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Expiring in 30 Days
-          </p>
-          <p className="mt-2 text-3xl font-bold text-amber-600">0</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Saved Receipts
-          </p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">0</p>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <h2 className="text-base font-semibold text-slate-900">
-          No purchases added yet
-        </h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-          Your account and session are active. In the next phase, you&apos;ll
-          add phones, appliances, and bills here to get 30-day and 7-day expiry
-          reminders.
-        </p>
-      </div>
+      ) : recent.data.total === 0 ? (
+        <EmptyState
+          icon="receipt-indian-rupee"
+          title="Add the first thing you want to protect"
+          action={
+            <ButtonLink icon="plus" href="/dashboard/items/new">
+              Add your first item
+            </ButtonLink>
+          }
+        >
+          Start with something big, like your phone or AC. Its price, shop and
+          serial number will be here when you need them.
+        </EmptyState>
+      ) : (
+        <>
+          <ButtonLink
+            icon="plus"
+            block
+            href="/dashboard/items/new"
+            className="cv-phone-only"
+          >
+            Add item
+          </ButtonLink>
+          <Card
+            icon="package"
+            title="Recently added"
+            flush
+            action={
+              <ButtonLink variant="quiet" href="/dashboard/items">
+                See all
+              </ButtonLink>
+            }
+          >
+            {recent.data.items.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                href={`/dashboard/items/${item.id}`}
+              />
+            ))}
+          </Card>
+        </>
+      )}
     </div>
   );
 }
-

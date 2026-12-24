@@ -7,8 +7,10 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { envSchema } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
+import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { VaultsModule } from './vaults/vaults.module.js';
 
 @Module({
   imports: [
@@ -20,7 +22,9 @@ import { RedisModule } from './redis/redis.module.js';
       throttlers: [
         {
           ttl: 60_000,
-          limit: 60,
+          // Per IP. Sign-in routes set their own, much lower limits. This one
+          // leaves room for live search and a family sharing one connection.
+          limit: 300,
         },
       ],
     }),
@@ -28,6 +32,8 @@ import { RedisModule } from './redis/redis.module.js';
     RedisModule,
     HealthModule,
     AuthModule,
+    VaultsModule,
+    ItemsModule,
   ],
   controllers: [AppController],
   providers: [

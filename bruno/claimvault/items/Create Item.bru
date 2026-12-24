@@ -1,0 +1,36 @@
+meta {
+  name: Create Item
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "vaultId": "{{vaultId}}",
+    "name": "LG 1.5 Ton Dual Inverter Split AC",
+    "brand": "LG",
+    "model": "TS-Q19YNZE",
+    "category": "AC",
+    "price": "44990.00",
+    "currency": "INR",
+    "purchaseDate": "2026-04-12",
+    "serialNumber": "LG2026AC99412",
+    "shopName": "Croma Electronics, Pune",
+    "notes": "Includes 10-year compressor warranty",
+    "attributes": {
+      "tonnage": 1.5,
+      "starRating": 5,
+      "acType": "SPLIT"
+    }
+  }
+}
+
+script:post-response {
+  bru.setVar("itemId", res.body.id);
+}

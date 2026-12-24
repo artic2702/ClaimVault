@@ -268,3 +268,46 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - **Next.js 16 `src/proxy.ts` instead of deprecated `src/middleware.ts`:** Follows current Next.js 16.5 conventions with zero build deprecation warnings and works cleanly with `cacheComponents: true`.
 - **Single-flight `refreshPromise` + `NO_REFRESH_PATHS` allow/deny design in `apiFetch`:** Centralizes silent refresh in one ~95-line zero-dependency wrapper, avoids refreshing on `401` login failures, prevents infinite loops, and protects single-use refresh rotation from concurrent races.
 - **Clearing TanStack Query cache + `router.replace('/login')` on Logout:** Prevents shared household devices from flashing the previous user's cached data or navigating back to `/dashboard` via browser Back history.
+
+
+---
+## 24/12/2026
+## Phase 4: Items, Vaults and the Design System
+
+### What Was Built
+- Add, view, search, filter, sort, edit and delete items, in the API and the web app.
+- **Vaults:** items belong to a vault. Every user gets a personal vault at sign-up, and existing users got one in the migration. The tables and permission checks for family vaults are ready; creating and joining them is Phase 4B.
+- The ClaimVault design system in light and dark, a landing page, and the health check moved to `/status`.
+
+### Files and Modules Added
+- **`apps/api/src/vaults`**: lists a user's vaults and checks membership.
+- **`apps/api/src/items`**: `GET/POST /items`, `GET /items/brands`, `GET/PATCH/DELETE /items/:id`.
+- **`apps/api/src/common/today.ts`**: today's date in India, used to reject future purchase dates.
+- **`apps/api/src/configure-app.ts`, `apps/api/test`**: tests run the real app setup on a separate `claimvault_test` database.
+- **`apps/web/src/components/ui`**: design tokens, components, icons and page layouts.
+- **`apps/web/src/hooks/useItems.ts`, `ItemForm`, `ItemLoader`**: item requests, the shared add/edit form, and loading/missing/error states.
+
+### Decisions & Why
+- **Vault ownership, not user ownership:** one person needs private and family items kept separate. Rejected adding it later, which would change every ownership check.
+- **404 for items in other people's vaults:** 403 would confirm the item exists.
+- **Offset pagination:** works with every sort and suits household-sized lists. Rejected cursors as extra complexity.
+- **ILIKE search with no extra index:** the vault index narrows rows first (0.2 ms in a 100,000-item table). Rejected `pg_trgm` and full-text search.
+- **Permanent delete:** simpler and more private than soft delete, but there is no undo.
+- **General rate limit raised from 60 to 300 requests a minute per IP:** live search and families share one connection. The stricter sign-in limits are unchanged.
+
+### Problems & Fixes
+- **`PATCH { "name": null }` would skip validation** and fail in the database: fixed with `skipNullProperties: false`.
+- **Abandoned forms came back filled in**, because Next.js keeps visited pages alive but hidden. Passwords could have stayed too. Fixed with `ResetOnLeave`.
+- **Two "show password" buttons in Edge:** hid the browser's own.
+
+### Test Results
+- API: 51 e2e and 2 unit tests pass, including access between accounts and family delete permission.
+- Browser run in Edge at phone and desktop size, light and dark: sign-up to delete, API offline, and a second account. All passed.
+- axe WCAG A/AA rules: no violations on 10 pages in both themes. Typecheck, lint and production build pass.
+
+### Open Issues
+- The browser checks were run by hand-written scripts that are not in the repo. A permanent Playwright test comes in Phase 11.
+- Every item shows "No warranty" until warranties arrive in Phase 6.
+- The browser's own Back button does not warn about unsaved changes; the app's links and closing the tab do.
+- Not tested on a real phone, in Safari or Firefox, or with a screen reader.
+- CORS allows only `http://localhost:3000`. This must become a setting before deployment.

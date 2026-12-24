@@ -74,4 +74,15 @@ npm install
 npm run dev
 ```
 
-Frontend runs on **`http://localhost:3000`** and displays live health status for the NestJS API, PostgreSQL 16, and Redis 7.
+Frontend runs on **`http://localhost:3000`** Live health status for the API, PostgreSQL and Redis is at `/status`.
+
+### 5. Run the Tests
+
+With Docker running, from `apps/api`:
+
+```powershell
+npm test
+npm run test:e2e
+```
+
+The e2e tests create and use their own `claimvault_test` database.
