@@ -1,0 +1,152 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { ItemLoader } from '@/components/ItemLoader';
+import { useToast } from '@/components/ToastProvider';
+import {
+  AppBar,
+  Banner,
+  Button,
+  ButtonLink,
+  Card,
+  CATEGORY,
+  Dialog,
+  formatDate,
+  formatMoney,
+  ItemThumb,
+} from '@/components/ui';
+import { useCurrentVault, useDeleteItem } from '@/hooks/useItems';
+import { EXTRA_FIELDS, type Item } from '@/lib/validations/item';
+
+function ItemDetail({ item }: { item: Item }) {
+  const router = useRouter();
+  const toast = useToast();
+  const vault = useCurrentVault();
+  const deleteItem = useDeleteItem(item.id);
+  const [isConfirming, setConfirming] = useState(false);
+
+  const category = CATEGORY[item.category].label;
+  const extra = EXTRA_FIELDS[item.category];
+  const extraValue = extra && item.attributes?.[extra.key];
+  const details: [string, string | null][] = [
+    ['Price', item.price && formatMoney(item.price, item.currency)],
+    ['Bought on', formatDate(item.purchaseDate)],
+    ['Shop', item.shopName],
+    extra && extraValue != null
+      ? [
+          extra.label.replace(/ in .*/, ''),
+          [extraValue, extra.unit].filter(Boolean).join(' '),
+        ]
+      : ['', null],
+    ['Model', item.model],
+    ['Serial number', item.serialNumber],
+    ['Notes', item.notes],
+  ];
+
+  const editHref = `/dashboard/items/${item.id}/edit`;
+  const onDelete = () => {
+    setConfirming(false);
+    deleteItem.mutate(undefined, {
+      onSuccess: () => {
+        toast('Item deleted');
+        router.replace('/dashboard/items');
+      },
+    });
+  };
+  const deleteButton = (block: boolean) =>
+    vault.data?.canDelete && (
+      <Button
+        variant="secondary"
+        icon="trash-2"
+        block={block}
+        className={block ? 'cv-phone-only' : undefined}
+        busyText={deleteItem.isPending ? 'Deleting…' : undefined}
+        onClick={() => setConfirming(true)}
+      >
+        Delete item
+      </Button>
+    );
+
+  return (
+    <>
+      <AppBar
+        title="Item"
+        onBack={() => router.push('/dashboard/items')}
+        actions={
+          <ButtonLink variant="quiet" icon="pencil" href={editHref}>
+            Edit
+          </ButtonLink>
+        }
+      />
+      <div className="cv-page">
+        <div className="cv-top">
+          <ButtonLink
+            variant="quiet"
+            icon="chevron-left"
+            href="/dashboard/items"
+          >
+            Items
+          </ButtonLink>
+          <ButtonLink variant="secondary" icon="pencil" href={editHref}>
+            Edit item
+          </ButtonLink>
+          {deleteButton(false)}
+        </div>
+
+        {deleteItem.isError && (
+          <Banner kind="error" title="Your item wasn’t deleted">
+            {deleteItem.error.name === 'ApiError'
+              ? deleteItem.error.message
+              : 'Check your internet connection, then try again.'}
+          </Banner>
+        )}
+
+        <div className="cv-title">
+          <ItemThumb category={item.category} />
+          <div>
+            <h1>{item.name}</h1>
+            <p className="cv-muted">
+              {item.brand
+                ? `${item.brand}, ${category === 'TV' ? category : category.toLowerCase()}`
+                : category}
+            </p>
+          </div>
+        </div>
+
+        <Card icon="receipt-indian-rupee" title="Details">
+          <dl className="cv-dl">
+            {details.map(
+              ([label, value]) =>
+                value && (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ),
+            )}
+          </dl>
+        </Card>
+        {deleteButton(true)}
+      </div>
+
+      <Dialog
+        open={isConfirming}
+        danger
+        title="Delete this item?"
+        confirmLabel="Delete"
+        cancelLabel="Keep item"
+        onClose={() => setConfirming(false)}
+        onConfirm={onDelete}
+      >
+        <p>
+          {item.name} and its details will be deleted. You can’t undo this.
+        </p>
+      </Dialog>
+    </>
+  );
+}
+
+export default function ItemPage() {
+  return <ItemLoader>{(item) => <ItemDetail item={item} />}</ItemLoader>;
+}
