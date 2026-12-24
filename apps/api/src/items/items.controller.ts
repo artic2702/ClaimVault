@@ -16,8 +16,8 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { type AuthUser, JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CreateItemDto } from './dto/create-item.dto.js';
 import {
-  ListBrandsQueryDto,
   ListItemsQueryDto,
+  VaultQueryDto,
 } from './dto/list-items-query.dto.js';
 import { UpdateItemDto } from './dto/update-item.dto.js';
 import {
@@ -25,6 +25,7 @@ import {
   ItemsService,
   type SerializedItem,
 } from './items.service.js';
+import type { WarrantyStatus } from './warranty-status.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('items')
@@ -47,13 +48,22 @@ export class ItemsController {
     return this.itemsService.findAll(user.id, query);
   }
 
-  // Must stay above :id, or "brands" would be read as an item id.
+  // This and summary must stay above :id, or they would be read as an item id.
   @Get('brands')
   findBrands(
     @CurrentUser() user: AuthUser,
-    @Query() query: ListBrandsQueryDto,
+    @Query() query: VaultQueryDto,
   ): Promise<string[]> {
     return this.itemsService.findBrands(user.id, query.vaultId);
+  }
+
+  /** How many items have each warranty status. */
+  @Get('summary')
+  getSummary(
+    @CurrentUser() user: AuthUser,
+    @Query() query: VaultQueryDto,
+  ): Promise<Record<WarrantyStatus, number>> {
+    return this.itemsService.getSummary(user.id, query.vaultId);
   }
 
   @Get(':id')

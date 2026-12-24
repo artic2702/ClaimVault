@@ -13,6 +13,7 @@ import {
   Min,
 } from 'class-validator';
 import { ItemCategory } from '../../generated/prisma/enums.js';
+import { WARRANTY_STATUSES, type WarrantyStatus } from '../warranty-status.js';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,6 +27,7 @@ export const ITEM_SORT_FIELDS = [
   'purchaseDate',
   'price',
   'name',
+  'warrantyEnd',
 ] as const;
 
 export class ListItemsQueryDto {
@@ -73,6 +75,15 @@ export class ListItemsQueryDto {
   @IsDateString({ strict: true })
   purchasedTo?: string;
 
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsIn(WARRANTY_STATUSES)
+  warranty?: WarrantyStatus;
+
+  /**
+   * warrantyEnd means "ending first": what ends soonest, then expired items,
+   * then items without a warranty. It ignores sortOrder.
+   */
   @IsIn(ITEM_SORT_FIELDS)
   sortBy: (typeof ITEM_SORT_FIELDS)[number] = 'createdAt';
 
@@ -80,7 +91,7 @@ export class ListItemsQueryDto {
   sortOrder: 'asc' | 'desc' = 'desc';
 }
 
-export class ListBrandsQueryDto {
+export class VaultQueryDto {
   @IsUUID()
   vaultId: string;
 }

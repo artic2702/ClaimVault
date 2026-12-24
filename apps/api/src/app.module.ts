@@ -11,6 +11,7 @@ import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PhotosModule } from './photos/photos.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { WarrantiesModule } from './warranties/warranties.module.js';
 import { VaultsModule } from './vaults/vaults.module.js';
 
 @Module({
@@ -36,6 +37,7 @@ import { VaultsModule } from './vaults/vaults.module.js';
     VaultsModule,
     ItemsModule,
     PhotosModule,
+    WarrantiesModule,
   ],
   controllers: [AppController],
   providers: [

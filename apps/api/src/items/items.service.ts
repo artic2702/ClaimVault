@@ -3,8 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Item, ItemPhoto, Prisma } from '../generated/prisma/client.js';
-import { type ItemCategory, PhotoType } from '../generated/prisma/enums.js';
+import { toDbDate, toIsoDate } from '../common/dates.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import {
+  type ItemCategory,
+  PhotoType,
+  type WarrantyType,
+} from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FileCleanupService } from '../storage/file-cleanup.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -16,6 +21,21 @@ import type { CreateItemDto } from './dto/create-item.dto.js';
 import type { ListItemsQueryDto } from './dto/list-items-query.dto.js';
 import type { UpdateItemDto } from './dto/update-item.dto.js';
 import { validateItemAttributes } from './schemas/item-attributes.schema.js';
+import {
+  itemWhereWarranty,
+  splitByWarrantyEnd,
+  type WarrantyStatus,
+} from './warranty-status.js';
+
+export interface SerializedWarranty {
+  id: string;
+  type: WarrantyType;
+  provider: string;
+  startDate: string;
+  endDate: string;
+  coverage: string | null;
+  claimPhone: string | null;
+}
 
 export interface SerializedItem {
   id: string;
@@ -34,6 +54,9 @@ export interface SerializedItem {
   attributes: Prisma.JsonValue;
   /** Temporary link to the newest product photo. */
   photoUrl: string | null;
+  /** The latest end date of its warranties. */
+  warrantyEnd: string | null;
+  warranties: SerializedWarranty[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,24 +68,21 @@ export interface ItemsPage {
   limit: number;
 }
 
-function toDbDate(isoDate: string): Date {
-  return new Date(`${isoDate}T00:00:00.000Z`);
-}
-
 /** Makes %, _ and \ match themselves instead of acting as LIKE wildcards. */
 function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, '\\$&');
 }
 
-const withProductPhoto = {
+const itemInclude = {
   photos: {
     where: { type: PhotoType.PRODUCT, uploadedAt: { not: null } },
     orderBy: { createdAt: 'desc' },
     take: 1,
   },
+  warranties: { orderBy: { startDate: 'asc' } },
 } satisfies Prisma.ItemInclude;
 
-type ItemWithPhoto = Item & { photos: ItemPhoto[] };
+type FullItem = Prisma.ItemGetPayload<{ include: typeof itemInclude }>;
 
 @Injectable()
 export class ItemsService {
@@ -84,7 +104,7 @@ export class ItemsService {
         purchaseDate: toDbDate(purchaseDate),
         attributes: validateItemAttributes(dto.category, attributes),
       },
-      include: withProductPhoto,
+      include: itemInclude,
     });
     return this.toSerializedItem(item);
   }
@@ -119,22 +139,27 @@ export class ItemsService {
       ];
     }
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.item.findMany({
-        where,
-        // id breaks ties, so an item never appears on two pages.
-        orderBy: [
-          sortBy === 'price'
-            ? { price: { sort: sortOrder, nulls: 'last' } }
-            : { [sortBy]: sortOrder },
-          { id: 'asc' },
-        ],
-        skip: (page - 1) * limit,
-        take: limit,
-        include: withProductPhoto,
-      }),
-      this.prisma.item.count({ where }),
-    ]);
+    if (query.warranty) where.AND = itemWhereWarranty(query.warranty);
+
+    const range = { skip: (page - 1) * limit, take: limit };
+    const [items, total] =
+      sortBy === 'warrantyEnd'
+        ? await this.findEndingFirst(where, range)
+        : await this.prisma.$transaction([
+            this.prisma.item.findMany({
+              where,
+              // id breaks ties, so an item never appears on two pages.
+              orderBy: [
+                sortBy === 'price'
+                  ? { price: { sort: sortOrder, nulls: 'last' } }
+                  : { [sortBy]: sortOrder },
+                { id: 'asc' },
+              ],
+              ...range,
+              include: itemInclude,
+            }),
+            this.prisma.item.count({ where }),
+          ]);
 
     return {
       items: await Promise.all(
@@ -144,6 +169,61 @@ export class ItemsService {
       page,
       limit,
     };
+  }
+
+  /**
+   * Covered items by end date, then the others from newest end date to none.
+   * One ORDER BY can't do both directions, so this reads two lists as one.
+   */
+  private async findEndingFirst(
+    where: Prisma.ItemWhereInput,
+    { skip, take }: { skip: number; take: number },
+  ): Promise<[FullItem[], number]> {
+    const { covered, others } = splitByWarrantyEnd(where);
+    const [coveredCount, total] = await this.prisma.$transaction([
+      this.prisma.item.count({ where: covered }),
+      this.prisma.item.count({ where }),
+    ]);
+
+    const items = await this.prisma.item.findMany({
+      where: covered,
+      orderBy: [{ warrantyEnd: 'asc' }, { id: 'asc' }],
+      skip,
+      take,
+      include: itemInclude,
+    });
+    if (items.length < take) {
+      const rest = await this.prisma.item.findMany({
+        where: others,
+        orderBy: [
+          { warrantyEnd: { sort: 'desc', nulls: 'last' } },
+          { id: 'asc' },
+        ],
+        skip: Math.max(0, skip - coveredCount),
+        take: take - items.length,
+        include: itemInclude,
+      });
+      items.push(...rest);
+    }
+    return [items, total];
+  }
+
+  async getSummary(
+    userId: string,
+    vaultId: string,
+  ): Promise<Record<WarrantyStatus, number>> {
+    await this.vaultsService.assertMember(userId, vaultId);
+    const count = (status: WarrantyStatus) =>
+      this.prisma.item.count({
+        where: { vaultId, AND: itemWhereWarranty(status) },
+      });
+    const [active, expiring, expired, none] = await this.prisma.$transaction([
+      count('active'),
+      count('expiring'),
+      count('expired'),
+      count('none'),
+    ]);
+    return { active, expiring, expired, none };
   }
 
   /** Brands in one vault, for the filter. "LG" and "lg" count as one brand. */
@@ -192,7 +272,7 @@ export class ItemsService {
           attributesToCheck,
         ),
       },
-      include: withProductPhoto,
+      include: itemInclude,
     });
     return this.toSerializedItem(item);
   }
@@ -215,16 +295,16 @@ export class ItemsService {
   }
 
   /** An item is visible only to members of the vault it is in. */
-  async getVisibleItem(userId: string, id: string): Promise<ItemWithPhoto> {
+  async getVisibleItem(userId: string, id: string): Promise<FullItem> {
     const item = await this.prisma.item.findFirst({
       where: { id, vault: { members: { some: { userId } } } },
-      include: withProductPhoto,
+      include: itemInclude,
     });
     if (!item) throw new NotFoundException('Item not found');
     return item;
   }
 
-  private async toSerializedItem(item: ItemWithPhoto): Promise<SerializedItem> {
+  private async toSerializedItem(item: FullItem): Promise<SerializedItem> {
     const [photo] = item.photos;
     return {
       id: item.id,
@@ -236,12 +316,22 @@ export class ItemsService {
       category: item.category,
       price: item.price?.toFixed(2) ?? null,
       currency: item.currency,
-      purchaseDate: item.purchaseDate.toISOString().slice(0, 10),
+      purchaseDate: toIsoDate(item.purchaseDate),
       serialNumber: item.serialNumber,
       shopName: item.shopName,
       notes: item.notes,
       attributes: item.attributes,
       photoUrl: photo ? await this.storage.viewUrl(photo.storageKey) : null,
+      warrantyEnd: item.warrantyEnd && toIsoDate(item.warrantyEnd),
+      warranties: item.warranties.map((warranty) => ({
+        id: warranty.id,
+        type: warranty.type,
+        provider: warranty.provider,
+        startDate: toIsoDate(warranty.startDate),
+        endDate: toIsoDate(warranty.endDate),
+        coverage: warranty.coverage,
+        claimPhone: warranty.claimPhone,
+      })),
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     };

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { todayInIndia } from '../src/common/today.js';
+import { todayInIndia } from '../src/common/dates.js';
 import { createTestApp, type TestContext, type TestUser } from './test-app.js';
 
 const phone = {

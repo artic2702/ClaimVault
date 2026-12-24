@@ -1,11 +1,10 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { trimString } from '../../common/transforms.js';
 
 /** Used to create a family vault and to rename one. */
 export class VaultNameDto {
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
+  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   @MaxLength(60)
