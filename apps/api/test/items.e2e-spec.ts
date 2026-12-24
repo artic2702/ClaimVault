@@ -37,11 +37,12 @@ describe('Items (e2e)', () => {
       expect(res.body).toMatchObject({ ...phone, currency: 'INR' });
     });
 
-    it('needs a signed-in user', () =>
-      request(ctx.app.getHttpServer())
+    it('needs a signed-in user', async () => {
+      await request(ctx.app.getHttpServer())
         .post('/api/items')
         .send(phone)
-        .expect(401));
+        .expect(401);
+    });
 
     it.each([
       ['a blank name', { name: '   ' }],
@@ -51,8 +52,8 @@ describe('Items (e2e)', () => {
       ['a short IMEI', { attributes: { imei: '123' } }],
       ['an attribute of another category', { attributes: { tonnage: 1.5 } }],
       ['an unknown field', { userId: 'someone-else' }],
-    ])('rejects %s', (_label, change) =>
-      post({ ...phone, ...change }).expect(400),
-    );
+    ])('rejects %s', async (_label, change) => {
+      await post({ ...phone, ...change }).expect(400);
+    });
   });
 });
