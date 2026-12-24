@@ -74,6 +74,11 @@ export default function HomePage() {
             title="Private to you"
             detail="Only you can see what is in your personal vault."
           />
+          <ListRow
+            icon="house"
+            title="Share with family"
+            detail="Invite them to a family vault with a code. You decide who can delete."
+          />
         </Card>
       </main>
 

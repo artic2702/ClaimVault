@@ -12,11 +12,21 @@
 .cv-toastpos{position:fixed;inset-inline:var(--space-4);bottom:calc(80px + env(safe-area-inset-bottom));z-index:20;display:grid;justify-items:center;pointer-events:none}
 .cv-toastpos>*{pointer-events:auto}
 
+.cv-pagehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.cv-pagehead .cv-filter{max-width:100%}
+.cv-pagehead .cv-filter>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-stack{display:grid;gap:var(--space-4);padding-top:var(--space-4)}
+.cv-card .cv-stack,.cv-sheet .cv-stack{padding-top:0}
+.cv-sheet .cv-switch{padding-inline:0}
+.cv-code{font-size:30px;line-height:36px;font-weight:500;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.cv-actions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
 .cv-chips{display:flex;gap:var(--space-2);overflow-x:auto;margin:0 calc(var(--space-4)*-1);padding:5px var(--space-4);scrollbar-width:none}
 .cv-count{display:flex;align-items:center;justify-content:space-between;margin-top:calc(var(--space-2)*-1)}
 .cv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
 
 .cv-form{display:flex;flex-direction:column;flex:1;gap:var(--space-4);padding:var(--space-4) var(--space-4) 0}
+.cv-form--end{padding-bottom:var(--space-5)}
 .cv-save{display:grid;gap:var(--space-3);position:sticky;bottom:0;margin:auto calc(var(--space-4)*-1) 0;padding:var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
 /* Keeps a focused field from hiding behind the sticky bars. */
 .cv-form :is(input,select){scroll-margin-block:96px}

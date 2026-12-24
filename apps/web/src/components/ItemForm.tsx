@@ -16,7 +16,9 @@ import {
   TextField,
   type Category,
 } from '@/components/ui';
-import { useCurrentVault, useSaveItem } from '@/hooks/useItems';
+import { useSaveItem } from '@/hooks/useItems';
+import { setCurrentVault, useCurrentVault, useVaults } from '@/hooks/useVaults';
+import { errorText } from '@/lib/api';
 import {
   EXTRA_FIELDS,
   itemFormSchema,
@@ -76,8 +78,11 @@ function useLeaveGuard(active: boolean) {
 export function ItemForm({ item }: { item?: Item }) {
   const router = useRouter();
   const toast = useToast();
-  const vault = useCurrentVault();
-  const save = useSaveItem(vault.data?.id, item);
+  const vaults = useVaults().data ?? [];
+  const currentVault = useCurrentVault();
+  const [chosenVaultId, setChosenVaultId] = useState<string>();
+  const vaultId = chosenVaultId ?? currentVault.data?.id;
+  const save = useSaveItem(vaultId, item);
   const {
     register,
     control,
@@ -101,6 +106,7 @@ export function ItemForm({ item }: { item?: Item }) {
     save.mutate(toPayload(values, item), {
       onSuccess: (saved) => {
         toast('Item saved');
+        if (!item) setCurrentVault(saved.vaultId);
         router.replace(`/dashboard/items/${saved.id}`);
       },
     });
@@ -110,6 +116,19 @@ export function ItemForm({ item }: { item?: Item }) {
       <AppBar title={title} onBack={() => guard.leave(backTo)} />
       <form className="cv-form" noValidate onSubmit={handleSubmit(onSubmit)}>
         <h1 className="cv-desk-only">{title}</h1>
+        {!item && vaults.length > 1 && (
+          <SelectField
+            label="Vault"
+            hint={
+              vaults.find(({ id }) => id === vaultId)?.kind === 'FAMILY'
+                ? 'Everyone in this vault can see it'
+                : 'Only you can see it'
+            }
+            options={vaults.map(({ id, name }) => ({ value: id, label: name }))}
+            value={vaultId ?? ''}
+            onChange={(event) => setChosenVaultId(event.target.value)}
+          />
+        )}
         <TextField
           label="Item name"
           maxLength={150}
@@ -201,17 +220,15 @@ export function ItemForm({ item }: { item?: Item }) {
           {...register('shopName')}
         />
         <div className="cv-save">
-          {(save.isError || vault.isError) && (
+          {(save.isError || currentVault.isError) && (
             <Banner kind="error" title="Your item wasn’t saved">
-              {save.error?.name === 'ApiError'
-                ? save.error.message
-                : 'Check your internet connection, then try again.'}
+              {errorText((save.error ?? currentVault.error)!)}
             </Banner>
           )}
           <Button
             type="submit"
             block
-            disabled={!vault.data}
+            disabled={!vaultId}
             busyText={save.isPending ? 'Saving…' : undefined}
           >
             {item ? 'Save changes' : 'Save item'}

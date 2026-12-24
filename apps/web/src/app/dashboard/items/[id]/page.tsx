@@ -16,13 +16,16 @@ import {
   formatMoney,
   ItemThumb,
 } from '@/components/ui';
-import { useCurrentVault, useDeleteItem } from '@/hooks/useItems';
+import { useDeleteItem } from '@/hooks/useItems';
+import { useVaults } from '@/hooks/useVaults';
+import { errorText } from '@/lib/api';
 import { EXTRA_FIELDS, type Item } from '@/lib/validations/item';
 
 function ItemDetail({ item }: { item: Item }) {
   const router = useRouter();
   const toast = useToast();
-  const vault = useCurrentVault();
+  const { data: vaults } = useVaults();
+  const vault = vaults?.find(({ id }) => id === item.vaultId);
   const deleteItem = useDeleteItem(item.id);
   const [isConfirming, setConfirming] = useState(false);
 
@@ -55,7 +58,7 @@ function ItemDetail({ item }: { item: Item }) {
     });
   };
   const deleteButton = (block: boolean) =>
-    vault.data?.canDelete && (
+    vault?.canDelete && (
       <Button
         variant="secondary"
         icon="trash-2"
@@ -96,9 +99,7 @@ function ItemDetail({ item }: { item: Item }) {
 
         {deleteItem.isError && (
           <Banner kind="error" title="Your item wasn’t deleted">
-            {deleteItem.error.name === 'ApiError'
-              ? deleteItem.error.message
-              : 'Check your internet connection, then try again.'}
+            {errorText(deleteItem.error)}
           </Banner>
         )}
 

@@ -27,14 +27,6 @@ export interface ItemsPage {
   limit: number;
 }
 
-export interface Vault {
-  id: string;
-  name: string;
-  kind: 'PERSONAL' | 'FAMILY';
-  role: 'OWNER' | 'MEMBER';
-  canDelete: boolean;
-}
-
 /** The one extra field that some categories ask for. */
 export interface ExtraField {
   /** Key inside the item's attributes. */

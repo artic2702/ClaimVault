@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { LoadError } from '@/components/LoadError';
+import { VaultSwitcher } from '@/components/VaultSwitcher';
 import {
   Button,
   ButtonLink,
@@ -15,10 +16,10 @@ import {
 } from '@/components/ui';
 import {
   useBrands,
-  useCurrentVault,
   useItems,
   type ItemFilters,
 } from '@/hooks/useItems';
+import { useCurrentVault } from '@/hooks/useVaults';
 
 const SORTS: Record<
   string,
@@ -111,7 +112,10 @@ export default function ItemsPage() {
   if (list.data && total === 0 && !isFiltered && !list.isPlaceholderData) {
     return (
       <div className="cv-page">
-        <h1>Your items</h1>
+        <div className="cv-pagehead">
+          <h1>Your items</h1>
+          <VaultSwitcher onSwitch={clearFilters} />
+        </div>
         <EmptyState
           icon="package"
           title="Nothing saved yet"
@@ -130,7 +134,10 @@ export default function ItemsPage() {
 
   return (
     <div className="cv-page">
-      <h1>Your items</h1>
+      <div className="cv-pagehead">
+        <h1>Your items</h1>
+        <VaultSwitcher onSwitch={clearFilters} />
+      </div>
       <SearchBar
         label="Search your items"
         placeholder="Search by name or brand"
@@ -155,7 +162,7 @@ export default function ItemsPage() {
       {vault.isError || (list.isError && !list.data) ? (
         <LoadError
           title="Your items didn’t load"
-          onRetry={() => (vault.isError ? vault.refetch() : list.refetch())}
+          onRetry={() => Promise.all([vault.refetch(), list.refetch()])}
         />
       ) : !list.data ? (
         <div className="cv-late">
