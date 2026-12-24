@@ -1,0 +1,15 @@
+meta {
+  name: Create Invite
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/vaults/{{familyVaultId}}/invite
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("inviteCode", res.body.code);
+}

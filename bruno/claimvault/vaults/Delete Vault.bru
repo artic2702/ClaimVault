@@ -1,0 +1,11 @@
+meta {
+  name: Delete Vault
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/vaults/{{familyVaultId}}
+  body: none
+  auth: none
+}
