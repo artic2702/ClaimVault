@@ -12,6 +12,7 @@ post {
 
 body:json {
   {
+    "vaultId": "{{vaultId}}",
     "name": "LG 1.5 Ton Dual Inverter Split AC",
     "brand": "LG",
     "model": "TS-Q19YNZE",
@@ -28,4 +29,8 @@ body:json {
       "acType": "SPLIT"
     }
   }
+}
+
+script:post-response {
+  bru.setVar("itemId", res.body.id);
 }

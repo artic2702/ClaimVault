@@ -1,0 +1,17 @@
+meta {
+  name: Update Item
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/items/{{itemId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Bedroom AC"
+  }
+}
