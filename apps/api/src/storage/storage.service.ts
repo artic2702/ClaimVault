@@ -77,9 +77,10 @@ export class StorageService {
   /**
    * A link that shows the file for 5 to 10 minutes. The signing time is
    * rounded down to 5 minutes, so the link stays the same for a while and the
-   * browser can reuse the photo it already downloaded.
+   * browser can reuse the photo it already downloaded. With `saveAs`, opening
+   * the link saves the file under that name instead.
    */
-  viewUrl(key: string): Promise<string> {
+  viewUrl(key: string, saveAs?: string): Promise<string> {
     const window = (VIEW_URL_SECONDS / 2) * 1000;
     return getSignedUrl(
       this.s3,
@@ -87,6 +88,8 @@ export class StorageService {
         Bucket: this.bucket,
         Key: key,
         ResponseContentType: 'image/jpeg',
+        ResponseContentDisposition:
+          saveAs && `attachment; filename="${saveAs}"`,
         ResponseCacheControl: `private, max-age=${VIEW_URL_SECONDS}`,
       }),
       {

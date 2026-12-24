@@ -28,6 +28,8 @@ export interface SerializedPhoto {
   type: PhotoType;
   /** Works for a few minutes, for anyone who has it. */
   url: string;
+  /** The same, but saves the file instead of showing it. */
+  downloadUrl: string;
   createdAt: Date;
 }
 
@@ -154,6 +156,10 @@ export class PhotosService {
       id: photo.id,
       type: photo.type,
       url: await this.storage.viewUrl(photo.storageKey),
+      downloadUrl: await this.storage.viewUrl(
+        photo.storageKey,
+        `${photo.type.toLowerCase().replace('_', '-')}.jpg`,
+      ),
       createdAt: photo.createdAt,
     };
   }
