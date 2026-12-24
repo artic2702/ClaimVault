@@ -1,5 +1,6 @@
 'use client';
 
+import { AppearanceRow } from '@/components/AppearanceRow';
 import { Button, Card, ListRow } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCurrentVault } from '@/hooks/useItems';
@@ -13,7 +14,7 @@ export default function ProfilePage() {
   return (
     <div className="cv-page">
       <div className="cv-hi">
-        <h1>{user?.name}</h1>
+        <h1>{user?.name ?? 'Your profile'}</h1>
         <p>{user?.email}</p>
       </div>
       {vault.data && (
@@ -25,6 +26,9 @@ export default function ProfilePage() {
           />
         </Card>
       )}
+      <Card title="App" flush>
+        <AppearanceRow />
+      </Card>
       <Button
         variant="secondary"
         icon="log-out"

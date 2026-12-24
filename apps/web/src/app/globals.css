@@ -17,6 +17,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: var(--color-stone-100);
   --card: var(--color-white);
   --card-subtle: var(--color-stone-50);
@@ -51,41 +52,41 @@
   --scrim: rgb(12 10 9 / 0.55);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--color-stone-950);
-    --card: var(--color-stone-900);
-    --card-subtle: var(--color-stone-800);
-    --foreground: var(--color-stone-100);
-    --muted-foreground: var(--color-stone-400);
-    --border: var(--color-stone-800);
-    --border-control: var(--color-stone-500);
-    --primary: var(--color-primary-300);
-    --primary-hover: var(--color-primary-200);
-    --on-primary: var(--color-primary-950);
-    --secondary: var(--color-stone-700);
-    --on-secondary: var(--color-stone-50);
-    --primary-soft: var(--color-primary-950);
-    --on-primary-soft: var(--color-primary-100);
-    --ring: var(--color-primary-400);
-    --status-active: var(--color-emerald-300);
-    --status-active-soft: var(--color-emerald-950);
-    --status-active-line: var(--color-emerald-800);
-    --status-expiring: var(--color-amber-300);
-    --status-expiring-soft: var(--color-amber-950);
-    --status-expiring-line: var(--color-amber-800);
-    --status-expired: var(--color-red-300);
-    --status-expired-soft: var(--color-red-950);
-    --status-expired-line: var(--color-red-800);
-    --status-none: var(--color-stone-300);
-    --status-none-soft: var(--color-stone-800);
-    --status-none-line: var(--color-stone-600);
-    --danger: var(--color-red-300);
-    --on-danger: var(--color-red-950);
-    --inverse: var(--color-stone-100);
-    --on-inverse: var(--color-stone-900);
-    --scrim: rgb(12 10 9 / 0.75);
-  }
+/* Set by THEME_SCRIPT in lib/theme.ts, from the Appearance setting. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: var(--color-stone-950);
+  --card: var(--color-stone-900);
+  --card-subtle: var(--color-stone-800);
+  --foreground: var(--color-stone-100);
+  --muted-foreground: var(--color-stone-400);
+  --border: var(--color-stone-800);
+  --border-control: var(--color-stone-500);
+  --primary: var(--color-primary-300);
+  --primary-hover: var(--color-primary-200);
+  --on-primary: var(--color-primary-950);
+  --secondary: var(--color-stone-700);
+  --on-secondary: var(--color-stone-50);
+  --primary-soft: var(--color-primary-950);
+  --on-primary-soft: var(--color-primary-100);
+  --ring: var(--color-primary-400);
+  --status-active: var(--color-emerald-300);
+  --status-active-soft: var(--color-emerald-950);
+  --status-active-line: var(--color-emerald-800);
+  --status-expiring: var(--color-amber-300);
+  --status-expiring-soft: var(--color-amber-950);
+  --status-expiring-line: var(--color-amber-800);
+  --status-expired: var(--color-red-300);
+  --status-expired-soft: var(--color-red-950);
+  --status-expired-line: var(--color-red-800);
+  --status-none: var(--color-stone-300);
+  --status-none-soft: var(--color-stone-800);
+  --status-none-line: var(--color-stone-600);
+  --danger: var(--color-red-300);
+  --on-danger: var(--color-red-950);
+  --inverse: var(--color-stone-100);
+  --on-inverse: var(--color-stone-900);
+  --scrim: rgb(12 10 9 / 0.75);
 }
 
 @theme inline {
@@ -134,7 +135,6 @@ body {
 /* The component styles use the design system's token names. These point them
    at Tailwind's own scales, so there is one set of values. */
 :root {
-  color-scheme: light dark;
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --space-1: calc(var(--spacing) * 1);
   --space-2: calc(var(--spacing) * 2);
