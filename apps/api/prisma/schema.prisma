@@ -68,6 +68,9 @@ model Vault {
   id                String   @id @default(uuid())
   name              String
   personalForUserId String?  @unique @map("personal_for_user_id")
+  /// Lets anyone who has it join, until it expires or the owner turns it off.
+  inviteCode        String?   @unique @map("invite_code")
+  inviteExpiresAt   DateTime? @map("invite_expires_at")
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
