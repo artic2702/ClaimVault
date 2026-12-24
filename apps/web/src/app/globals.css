@@ -1,26 +1,154 @@
 @import "tailwindcss";
+@import "../components/ui/claimvault.css";
+@import "../components/ui/screens.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-primary-50: oklch(97% 0.014 254.604);
+  --color-primary-100: oklch(93.2% 0.032 255.585);
+  --color-primary-200: oklch(88.2% 0.059 254.128);
+  --color-primary-300: oklch(80.9% 0.105 251.813);
+  --color-primary-400: oklch(70.7% 0.165 254.624);
+  --color-primary-500: oklch(62.3% 0.214 259.815);
+  --color-primary-600: oklch(54.6% 0.245 262.881);
+  --color-primary-700: oklch(48.8% 0.243 264.376);
+  --color-primary-800: oklch(42.4% 0.199 265.638);
+  --color-primary-900: oklch(37.9% 0.146 265.522);
+  --color-primary-950: oklch(28.2% 0.091 267.935);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --background: var(--color-stone-100);
+  --card: var(--color-white);
+  --card-subtle: var(--color-stone-50);
+  --foreground: var(--color-stone-900);
+  --muted-foreground: var(--color-stone-600);
+  --border: var(--color-stone-200);
+  --border-control: var(--color-stone-500);
+  --primary: var(--color-primary-600);
+  --primary-hover: var(--color-primary-700);
+  --on-primary: var(--color-white);
+  --secondary: var(--color-stone-200);
+  --on-secondary: var(--color-stone-900);
+  --primary-soft: var(--color-primary-50);
+  --on-primary-soft: var(--color-primary-700);
+  --ring: var(--color-primary-500);
+  --status-active: var(--color-emerald-700);
+  --status-active-soft: var(--color-emerald-50);
+  --status-active-line: var(--color-emerald-200);
+  --status-expiring: var(--color-amber-700);
+  --status-expiring-soft: var(--color-amber-50);
+  --status-expiring-line: var(--color-amber-200);
+  --status-expired: var(--color-red-700);
+  --status-expired-soft: var(--color-red-50);
+  --status-expired-line: var(--color-red-200);
+  --status-none: var(--color-stone-600);
+  --status-none-soft: var(--color-stone-100);
+  --status-none-line: var(--color-stone-300);
+  --danger: var(--color-red-700);
+  --on-danger: var(--color-white);
+  --inverse: var(--color-stone-900);
+  --on-inverse: var(--color-white);
+  --scrim: rgb(12 10 9 / 0.55);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: var(--color-stone-950);
+    --card: var(--color-stone-900);
+    --card-subtle: var(--color-stone-800);
+    --foreground: var(--color-stone-100);
+    --muted-foreground: var(--color-stone-400);
+    --border: var(--color-stone-800);
+    --border-control: var(--color-stone-500);
+    --primary: var(--color-primary-300);
+    --primary-hover: var(--color-primary-200);
+    --on-primary: var(--color-primary-950);
+    --secondary: var(--color-stone-700);
+    --on-secondary: var(--color-stone-50);
+    --primary-soft: var(--color-primary-950);
+    --on-primary-soft: var(--color-primary-100);
+    --ring: var(--color-primary-400);
+    --status-active: var(--color-emerald-300);
+    --status-active-soft: var(--color-emerald-950);
+    --status-active-line: var(--color-emerald-800);
+    --status-expiring: var(--color-amber-300);
+    --status-expiring-soft: var(--color-amber-950);
+    --status-expiring-line: var(--color-amber-800);
+    --status-expired: var(--color-red-300);
+    --status-expired-soft: var(--color-red-950);
+    --status-expired-line: var(--color-red-800);
+    --status-none: var(--color-stone-300);
+    --status-none-soft: var(--color-stone-800);
+    --status-none-line: var(--color-stone-600);
+    --danger: var(--color-red-300);
+    --on-danger: var(--color-red-950);
+    --inverse: var(--color-stone-100);
+    --on-inverse: var(--color-stone-900);
+    --scrim: rgb(12 10 9 / 0.75);
   }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-subtle: var(--card-subtle);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-control: var(--border-control);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-ring: var(--ring);
+  --color-status-active: var(--status-active);
+  --color-status-active-soft: var(--status-active-soft);
+  --color-status-active-line: var(--status-active-line);
+  --color-status-expiring: var(--status-expiring);
+  --color-status-expiring-soft: var(--status-expiring-soft);
+  --color-status-expiring-line: var(--status-expiring-line);
+  --color-status-expired: var(--status-expired);
+  --color-status-expired-soft: var(--status-expired-soft);
+  --color-status-expired-line: var(--status-expired-line);
+  --color-status-none: var(--status-none);
+  --color-status-none-soft: var(--status-none-soft);
+  --color-status-none-line: var(--status-none-line);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-scrim: var(--scrim);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* The component styles use the design system's token names. These point them
+   at Tailwind's own scales, so there is one set of values. */
+:root {
+  color-scheme: light dark;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --space-1: calc(var(--spacing) * 1);
+  --space-2: calc(var(--spacing) * 2);
+  --space-3: calc(var(--spacing) * 3);
+  --space-4: calc(var(--spacing) * 4);
+  --space-5: calc(var(--spacing) * 5);
+  --space-6: calc(var(--spacing) * 6);
+  --space-8: calc(var(--spacing) * 8);
+  --space-11: calc(var(--spacing) * 11);
+  --space-12: calc(var(--spacing) * 12);
+  --space-16: calc(var(--spacing) * 16);
+  --rounded-sm: var(--radius-sm);
+  --rounded-lg: var(--radius-lg);
+  --rounded-xl: var(--radius-xl);
+  --rounded-2xl: var(--radius-2xl);
+  --rounded-full: 9999px;
 }
