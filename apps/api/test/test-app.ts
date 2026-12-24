@@ -11,6 +11,8 @@ import { UsersService } from '../src/users/users.service.js';
 
 export interface TestUser {
   id: string;
+  /** Id of the user's personal vault. */
+  vaultId: string;
   /** Value for the Cookie header. */
   cookie: string;
 }
@@ -64,9 +66,17 @@ export async function createTestApp(): Promise<TestContext> {
           expiresIn: 900,
         },
       );
-      return { id: user.id, cookie: `access_token=${token}` };
+      const vault = await prisma.vault.findUniqueOrThrow({
+        where: { personalForUserId: user.id },
+      });
+      return {
+        id: user.id,
+        vaultId: vault.id,
+        cookie: `access_token=${token}`,
+      };
     },
     async reset() {
+      await prisma.vault.deleteMany();
       await prisma.user.deleteMany();
     },
   };

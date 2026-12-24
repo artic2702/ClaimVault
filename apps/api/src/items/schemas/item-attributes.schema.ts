@@ -66,7 +66,8 @@ const categorySchemas: Record<ItemCategory, z.ZodType> = {
   [ItemCategory.AC]: acAttributesSchema,
   [ItemCategory.FRIDGE]: fridgeAttributesSchema,
   [ItemCategory.TV]: tvAttributesSchema,
-  [ItemCategory.APPLIANCE]: genericAttributesSchema,
+  [ItemCategory.WASHER]: genericAttributesSchema,
+  [ItemCategory.KITCHEN]: genericAttributesSchema,
   [ItemCategory.OTHER]: genericAttributesSchema,
 };
 
