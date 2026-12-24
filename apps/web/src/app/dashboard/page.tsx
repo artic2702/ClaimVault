@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadError } from '@/components/LoadError';
+import { VaultSwitcher } from '@/components/VaultSwitcher';
 import {
   ButtonLink,
   Card,
@@ -9,13 +10,15 @@ import {
   Skeleton,
 } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useCurrentVault, useRecentItems } from '@/hooks/useItems';
+import { useRecentItems } from '@/hooks/useItems';
+import { useCurrentVault } from '@/hooks/useVaults';
 
 export default function DashboardPage() {
   const { user } = useCurrentUser();
   const vault = useCurrentVault();
   const recent = useRecentItems(vault.data?.id);
   const today = new Date().toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     weekday: 'long',
     day: '2-digit',
     month: 'short',
@@ -24,15 +27,18 @@ export default function DashboardPage() {
 
   return (
     <div className="cv-page">
-      <div className="cv-hi">
-        <h1>Hello{user && `, ${user.name.split(' ')[0]}`}</h1>
-        <p>{today}</p>
+      <div className="cv-pagehead">
+        <div className="cv-hi">
+          <h1>Hello{user && `, ${user.name.split(' ')[0]}`}</h1>
+          <p>{today}</p>
+        </div>
+        <VaultSwitcher />
       </div>
 
       {vault.isError || recent.isError ? (
         <LoadError
           title="Your items didn’t load"
-          onRetry={() => (vault.isError ? vault.refetch() : recent.refetch())}
+          onRetry={() => Promise.all([vault.refetch(), recent.refetch()])}
         />
       ) : !recent.data ? (
         <div className="cv-late">

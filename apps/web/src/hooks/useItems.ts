@@ -1,5 +1,4 @@
 import {
-  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -10,7 +9,6 @@ import type {
   Item,
   ItemPayload,
   ItemsPage,
-  Vault,
 } from '@/lib/validations/item';
 
 export interface ItemFilters {
@@ -22,15 +20,6 @@ export interface ItemFilters {
 }
 
 const PAGE_SIZE = 20;
-
-/** The vault being shown: the personal one, which the API lists first. */
-export function useCurrentVault() {
-  return useQuery({
-    queryKey: ['vaults'],
-    queryFn: () => apiFetch<Vault[]>('/vaults'),
-    select: (vaults) => vaults[0],
-  });
-}
 
 function listPath(vaultId: string, params: Record<string, string | number>) {
   const query = new URLSearchParams({ vaultId });
@@ -52,7 +41,10 @@ export function useItems(vaultId: string | undefined, filters: ItemFilters) {
     getNextPageParam: ({ page, limit, total }) =>
       page * limit < total ? page + 1 : undefined,
     enabled: vaultId !== undefined,
-    placeholderData: keepPreviousData,
+    // Keeps the list on screen while filters change, but never shows one
+    // vault's items under another vault's name.
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === vaultId ? previous : undefined,
   });
 }
 

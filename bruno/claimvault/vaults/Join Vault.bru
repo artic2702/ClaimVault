@@ -1,0 +1,15 @@
+meta {
+  name: Join Vault
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/vaults/join
+  body: json
+  auth: none
+}
+
+body:json {
+  { "code": "{{inviteCode}}" }
+}

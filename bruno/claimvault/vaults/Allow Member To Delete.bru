@@ -1,0 +1,15 @@
+meta {
+  name: Allow Member To Delete
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/vaults/{{familyVaultId}}/members/{{memberId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "canDelete": true }
+}

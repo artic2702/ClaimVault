@@ -4,12 +4,12 @@ const SESSION_HINT_COOKIE = 'auth_session';
 const AUTH_ROUTES = new Set(['/login', '/register']);
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_HINT_COOKIE);
 
   if (pathname.startsWith('/dashboard') && !hasSession) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('from', pathname);
+    loginUrl.searchParams.set('from', pathname + search);
     return NextResponse.redirect(loginUrl);
   }
 

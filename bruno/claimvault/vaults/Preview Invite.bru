@@ -1,0 +1,11 @@
+meta {
+  name: Preview Invite
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/vaults/invites/{{inviteCode}}
+  body: none
+  auth: none
+}

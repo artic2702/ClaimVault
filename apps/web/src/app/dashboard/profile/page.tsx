@@ -1,14 +1,16 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { AppearanceRow } from '@/components/AppearanceRow';
 import { Button, Card, ListRow } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useCurrentVault } from '@/hooks/useItems';
 import { useLogout } from '@/hooks/useLogout';
+import { useVaults } from '@/hooks/useVaults';
 
 export default function ProfilePage() {
   const { user } = useCurrentUser();
-  const vault = useCurrentVault();
+  const router = useRouter();
+  const { data: vaults } = useVaults();
   const logout = useLogout();
 
   return (
@@ -17,12 +19,31 @@ export default function ProfilePage() {
         <h1>{user?.name ?? 'Your profile'}</h1>
         <p>{user?.email}</p>
       </div>
-      {vault.data && (
-        <Card title="Your vault" flush>
+      {vaults && (
+        <Card title="Your vaults" flush>
+          {vaults.map(({ id, name, kind, role }) =>
+            kind === 'PERSONAL' ? (
+              <ListRow
+                key={id}
+                icon="lock"
+                title={name}
+                detail="Only you can see it"
+              />
+            ) : (
+              <ListRow
+                key={id}
+                icon="house"
+                title={name}
+                detail={role === 'OWNER' ? 'You’re the owner' : 'Shared with you'}
+                onClick={() => router.push(`/dashboard/vaults/${id}`)}
+              />
+            ),
+          )}
           <ListRow
-            icon="lock"
-            title={vault.data.name}
-            detail="Only you can see it"
+            icon="plus"
+            title="Add a family vault"
+            detail="Create one, or join with a code"
+            onClick={() => router.push('/dashboard/vaults/new')}
           />
         </Card>
       )}

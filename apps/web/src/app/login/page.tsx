@@ -8,10 +8,11 @@ import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { ResetOnLeave } from '@/components/ResetOnLeave';
 import { Banner, Button, TextField } from '@/components/ui';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, errorText } from '@/lib/api';
 import {
-  authErrorText,
+  isInvite,
   loginSchema,
+  pageAfterLogin,
   type AuthResponse,
   type LoginInput,
 } from '@/lib/validations/auth';
@@ -22,11 +23,9 @@ function LoginForm() {
   const queryClient = useQueryClient();
 
   const justRegistered = searchParams.get('registered') === 'true';
-  const rawFrom = searchParams.get('from');
+  const from = pageAfterLogin(searchParams.get('from'));
   const redirectTo =
-    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//')
-      ? rawFrom
-      : '/dashboard';
+    from ?? (justRegistered ? '/dashboard/welcome' : '/dashboard');
 
   const {
     register,
@@ -66,6 +65,9 @@ function LoginForm() {
           ClaimVault
         </Link>
         <h1>Sign in</h1>
+        {isInvite(from) && !justRegistered && (
+          <p>You’re invited to a family vault. Sign in to see it.</p>
+        )}
         {justRegistered && !error && (
           <Banner kind="success" title="Account created">
             Sign in to continue.
@@ -78,7 +80,7 @@ function LoginForm() {
           >
             {wrongPassword
               ? 'Check your email and password, then try again.'
-              : authErrorText(error)}
+              : errorText(error)}
           </Banner>
         )}
         <TextField
@@ -104,7 +106,10 @@ function LoginForm() {
         </Button>
         <p className="cv-auth__swap">
           New to ClaimVault?{' '}
-          <Link href="/register" className="cv-link">
+          <Link
+            href={from ? `/register?from=${encodeURIComponent(from)}` : '/register'}
+            className="cv-link"
+          >
             Create account
           </Link>
         </p>

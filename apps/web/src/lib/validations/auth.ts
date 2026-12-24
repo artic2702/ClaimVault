@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ApiError } from '@/lib/api';
 
 export const registerSchema = z.object({
   name: z
@@ -36,12 +35,15 @@ export interface AuthResponse {
   user: PublicUser;
 }
 
-/** Text for a failed sign-in or sign-up, other than a wrong password. */
-export function authErrorText(error: Error): string {
-  if (!(error instanceof ApiError)) {
-    return 'Check your internet connection, then try again.';
-  }
-  return error.status === 429
-    ? 'Too many tries. Wait a minute, then try again.'
-    : error.message;
+/**
+ * Where to go after signing in. Only our own pages are allowed, so a link
+ * can't use the sign-in page to send someone to another site.
+ */
+export function pageAfterLogin(from: string | null): string | undefined {
+  return from?.startsWith('/dashboard') ? from : undefined;
+}
+
+/** True when signing in leads to an invite, so the page can say so. */
+export function isInvite(from: string | undefined): boolean {
+  return from?.startsWith('/dashboard/join') ?? false;
 }

@@ -311,3 +311,38 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - The browser's own Back button does not warn about unsaved changes; the app's links and closing the tab do.
 - Not tested on a real phone, in Safari or Firefox, or with a screen reader.
 - CORS allows only `http://localhost:3000`. This must become a setting before deployment.
+
+
+---
+## Phase 4B: Family Vaults
+
+### What Was Built
+- Create, join, rename, leave and delete family vaults. Invite with a code or link, allow a member to delete, remove a member.
+- First sign-in asks "Just me" or "My family". Home and Items have a vault switcher, and Add item asks which vault.
+- Invite links survive signing up and signing in.
+- After Phase 4 feedback: wide screens are centred, Profile has a light/dark setting, and dashboard pages render before the account loads.
+
+### Files and Modules Added
+- **`apps/api/src/vaults`**: vault, invite and member endpoints, `invite-code.ts`, DTOs.
+- **Migration `add_vault_invites`**: `invite_code` (unique) and `invite_expires_at` on `vaults`.
+- **`apps/web/src/hooks/useVaults.ts`, `VaultSwitcher`**, pages under `/dashboard/vaults`, `/dashboard/join` and `/dashboard/welcome`.
+- **`apps/web/src/lib/theme.ts`, `AppearanceRow`**: the light/dark setting.
+
+### Decisions & Why
+- **One active code per vault, 7 days:** simple to understand and cancel. Rejected an invites table until several codes or a history are needed.
+- **Code or link instead of email invites:** families share on WhatsApp, and email arrives in Phase 7. The cost: anyone holding the code can join, so the owner sees who joined.
+- **Removing a member also cancels the code**, or they could rejoin at once.
+- **The owner can't leave:** the vault would have nobody to manage it.
+
+### Problems & Fixes
+- **Invite end date showed "NaN":** the date helper expects a plain date, not a timestamp. Found by looking at screenshots, and now checked in the browser script.
+- **Hydration mismatch on Profile:** the user could be loaded before React took over that part of the page. `useCurrentUser` now waits for hydration.
+- **"1 Insight" in development:** the dashboard layout hid pages while the account loaded.
+
+### Test Results
+- API: 69 e2e and 4 unit tests pass, including owner, member and stranger access to every owner action.
+- Browser (Edge): a two-person flow from invite to removal, plus the Phase 4 flow again. axe found no WCAG A/AA problems on 8 pages.
+
+### Open Issues
+- Ownership can't be handed to another member yet.
+- Join against cancel at the same moment is protected by a row lock, but that exact timing has no test.

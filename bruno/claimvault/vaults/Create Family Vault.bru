@@ -1,0 +1,19 @@
+meta {
+  name: Create Family Vault
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/vaults
+  body: json
+  auth: none
+}
+
+body:json {
+  { "name": "Sharma family" }
+}
+
+script:post-response {
+  bru.setVar("familyVaultId", res.body.id);
+}

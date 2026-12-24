@@ -1,0 +1,11 @@
+meta {
+  name: Cancel Invite
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/vaults/{{familyVaultId}}/invite
+  body: none
+  auth: none
+}

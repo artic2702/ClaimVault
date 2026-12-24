@@ -95,3 +95,13 @@ export async function apiFetch<T>(
 
   return payload as T;
 }
+
+/** What to tell the user when a request fails. */
+export function errorText(error: Error): string {
+  if (!(error instanceof ApiError)) {
+    return 'Check your internet connection, then try again.';
+  }
+  return error.status === 429
+    ? 'Too many tries. Wait a minute, then try again.'
+    : error.message;
+}

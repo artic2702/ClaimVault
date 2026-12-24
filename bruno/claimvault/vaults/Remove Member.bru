@@ -1,0 +1,11 @@
+meta {
+  name: Remove Member
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/vaults/{{familyVaultId}}/members/{{memberId}}
+  body: none
+  auth: none
+}

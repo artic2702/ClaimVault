@@ -3,13 +3,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { ResetOnLeave } from '@/components/ResetOnLeave';
 import { Banner, Button, TextField } from '@/components/ui';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, errorText } from '@/lib/api';
 import {
-  authErrorText,
+  isInvite,
+  pageAfterLogin,
   registerSchema,
   type PublicUser,
   type RegisterInput,
@@ -17,6 +19,8 @@ import {
 
 function RegisterForm() {
   const router = useRouter();
+  const from = pageAfterLogin(useSearchParams().get('from'));
+  const fromParam = from ? `from=${encodeURIComponent(from)}` : '';
 
   const {
     register,
@@ -38,7 +42,7 @@ function RegisterForm() {
         body: JSON.stringify(data),
       }),
     onSuccess: () => {
-      router.push('/login?registered=true');
+      router.push(`/login?registered=true&${fromParam}`);
     },
   });
 
@@ -53,9 +57,12 @@ function RegisterForm() {
           ClaimVault
         </Link>
         <h1>Create your account</h1>
+        {isInvite(from) && (
+          <p>You’re invited to a family vault. Create an account to see it.</p>
+        )}
         {registerMutation.isError && (
           <Banner kind="error" title="Your account wasn’t created">
-            {authErrorText(registerMutation.error)}
+            {errorText(registerMutation.error)}
           </Banner>
         )}
         <TextField
@@ -90,7 +97,7 @@ function RegisterForm() {
         </Button>
         <p className="cv-auth__swap">
           Already have an account?{' '}
-          <Link href="/login" className="cv-link">
+          <Link href={`/login?${fromParam}`} className="cv-link">
             Sign in
           </Link>
         </p>
@@ -101,8 +108,10 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <ResetOnLeave>
-      <RegisterForm />
-    </ResetOnLeave>
+    <Suspense fallback={null}>
+      <ResetOnLeave>
+        <RegisterForm />
+      </ResetOnLeave>
+    </Suspense>
   );
 }

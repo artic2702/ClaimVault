@@ -12,7 +12,7 @@ function currentTab(pathname: string): NavId | undefined {
   if (pathname === '/dashboard/items/new') return 'add';
   if (pathname.startsWith('/dashboard/items')) return 'items';
   if (pathname.startsWith('/dashboard/alerts')) return 'alerts';
-  if (pathname.startsWith('/dashboard/profile')) return 'profile';
+  if (/^\/dashboard\/(profile|vaults|join)/.test(pathname)) return 'profile';
 }
 
 function CurrentSideNav() {
