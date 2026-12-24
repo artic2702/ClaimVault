@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import * as React from 'react';
+import { todayInIndia } from '@/lib/today';
 import { ICONS } from './icons';
 
 export type IconName = keyof typeof ICONS;
@@ -12,7 +13,6 @@ const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
 const DAY = 86400000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const utc = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /** "2026-01-06" to "06 Jan 2026". */
 export function formatDate(iso: string): string {
@@ -25,12 +25,12 @@ export function formatMoney(amount: number | string, currency = 'INR'): string {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 }
 /** Status and days left from an end date. 30 days or less is "expiring". */
-export function getWarranty(endDate?: string, today: string = todayIso()): { status: WarrantyStatus; daysLeft?: number } {
+export function getWarranty(endDate?: string | null, today: string = todayInIndia()): { status: WarrantyStatus; daysLeft?: number } {
   if (!endDate) return { status: 'none' };
   const daysLeft = Math.round((utc(endDate) - utc(today)) / DAY);
   return { status: daysLeft < 0 ? 'expired' : daysLeft <= 30 ? 'expiring' : 'active', daysLeft };
 }
-const daysText = (n: number) => (n === 0 ? 'Ends today' : `${n} ${n === 1 ? 'day' : 'days'} left`);
+export const daysText = (n: number) => (n === 0 ? 'Ends today' : `${n} ${n === 1 ? 'day' : 'days'} left`);
 
 export interface IconProps { name: IconName; size?: number; /** Only when no visible text names it. */ label?: string }
 export function Icon({ name, size = 20, label }: IconProps) {
@@ -135,8 +135,8 @@ export function StatusBadge({ status, daysLeft }: StatusBadgeProps) {
   return <span className={`cv-badge cv-s-${status}`}><Icon name={STATUS[status].icon} size={16} />
     {status === 'expiring' && daysLeft != null ? daysText(daysLeft) : STATUS[status].label}</span>;
 }
-export interface WarrantyProgressProps { startDate: string; endDate: string; /** ISO date; defaults to the device's date. */ today?: string }
-export function WarrantyProgress({ startDate, endDate, today = todayIso() }: WarrantyProgressProps) {
+export interface WarrantyProgressProps { startDate: string; endDate: string; /** ISO date; defaults to today in India. */ today?: string }
+export function WarrantyProgress({ startDate, endDate, today = todayInIndia() }: WarrantyProgressProps) {
   const { status, daysLeft = 0 } = getWarranty(endDate, today);
   const total = Math.max(1, (utc(endDate) - utc(startDate)) / DAY);
   const pct = Math.min(100, Math.max(0, (daysLeft / total) * 100));
@@ -144,13 +144,13 @@ export function WarrantyProgress({ startDate, endDate, today = todayIso() }: War
   return <div className={`cv-progress cv-s-${status}`}>
     <p className="cv-progress__head"><Icon name={STATUS[status].icon} size={28} />{head}</p>
     <div className="cv-progress__track" role="img" aria-label={`${Math.round(pct)}% of the warranty time is left`}>{Array.from({ length: 12 }, (_, i) => <i key={i} className={i < Math.ceil((pct * 12) / 100) ? 'on' : undefined} />)}</div>
-    <p className="cv-progress__dates"><span>Started<b>{formatDate(startDate)}</b></span><span>{status === 'expired' ? 'Ended' : 'Ends'}<b>{formatDate(endDate)}</b></span></p>
+    <p className="cv-progress__dates"><span>{startDate > today ? 'Starts' : 'Started'}<b>{formatDate(startDate)}</b></span><span>{status === 'expired' ? 'Ended' : 'Ends'}<b>{formatDate(endDate)}</b></span></p>
   </div>;
 }
-export interface SummaryCardProps { status: 'active' | 'expiring' | 'expired'; count: number; onClick?: () => void }
-export function SummaryCard({ status, count, onClick }: SummaryCardProps) {
-  return <button type="button" className={`cv-summary cv-s-${status}`} onClick={onClick}>
-    <span className="cv-chipicon"><Icon name={STATUS[status].icon} /></span><span className="cv-summary__n">{count}</span><span className="cv-summary__l">{STATUS[status].label}</span></button>;
+export interface SummaryCardProps { status: 'active' | 'expiring' | 'expired'; count: number; /** The items it counts. */ href: string }
+export function SummaryCard({ status, count, href }: SummaryCardProps) {
+  return <Link className={`cv-summary cv-s-${status}`} href={href}>
+    <span className="cv-chipicon"><Icon name={STATUS[status].icon} /></span><span className="cv-summary__n">{count}</span><span className="cv-summary__l">{STATUS[status].label}</span></Link>;
 }
 
 export const CATEGORY: Record<Category, { icon: IconName; label: string }> = {
@@ -164,7 +164,7 @@ export function ItemThumb({ category, photo, size = 56 }: ItemThumbProps) {
   return <span className="cv-thumb" style={{ width: size, height: size }}>{photo ? /* eslint-disable-next-line @next/next/no-img-element -- private photo, not for the image optimizer */
     <img src={photo} alt="" loading="lazy" /> : <Icon name={CATEGORY[category].icon} size={Math.round(size / 2)} />}</span>;
 }
-export interface ItemSummary { name: string; brand: string | null; category: Category; price: string | null; currency: string; warrantyEnd?: string; photoUrl?: string | null }
+export interface ItemSummary { name: string; brand: string | null; category: Category; price: string | null; currency: string; warrantyEnd?: string | null; photoUrl?: string | null }
 export interface ItemLinkProps { item: ItemSummary; href: string; today?: string }
 export function ItemRow({ item, href, today }: ItemLinkProps) {
   return <Link className="cv-row" href={href}><ItemThumb category={item.category} photo={item.photoUrl} size={48} />

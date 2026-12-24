@@ -8,11 +8,13 @@ import {
   Button,
   ButtonLink,
   CATEGORIES,
+  Chip,
   EmptyState,
   FilterSelect,
   ItemCard,
   SearchBar,
   Skeleton,
+  type WarrantyStatus,
 } from '@/components/ui';
 import {
   useBrands,
@@ -25,6 +27,7 @@ const SORTS: Record<
   string,
   Pick<ItemFilters, 'sortBy' | 'sortOrder'> & { label: string }
 > = {
+  end: { label: 'Ending first', sortBy: 'warrantyEnd', sortOrder: 'asc' },
   new: { label: 'Newest first', sortBy: 'purchaseDate', sortOrder: 'desc' },
   price: { label: 'Highest price', sortBy: 'price', sortOrder: 'desc' },
   name: { label: 'Name A to Z', sortBy: 'name', sortOrder: 'asc' },
@@ -34,6 +37,13 @@ const SORT_OPTIONS = Object.entries(SORTS).map(([value, { label }]) => ({
   label,
 }));
 
+const STATUSES: Record<WarrantyStatus, string> = {
+  active: 'Active',
+  expiring: 'Expiring soon',
+  expired: 'Expired',
+  none: 'No warranty',
+};
+
 export default function ItemsPage() {
   const pathname = usePathname();
   // Filters live in the URL, so Back and shared links keep them.
@@ -41,8 +51,10 @@ export default function ItemsPage() {
   const search = params.get('search') ?? '';
   const category = params.get('category') ?? '';
   const brand = params.get('brand') ?? '';
-  const sort = SORTS[params.get('sort') ?? ''] ? params.get('sort')! : 'new';
-  const isFiltered = Boolean(search || category || brand);
+  const sort = SORTS[params.get('sort') ?? ''] ? params.get('sort')! : 'end';
+  const status = params.get('warranty') ?? '';
+  const warranty = status in STATUSES ? status : '';
+  const isFiltered = Boolean(search || category || brand || warranty);
 
   const setParams = (changes: Record<string, string>) => {
     const next = new URLSearchParams(window.location.search);
@@ -78,7 +90,7 @@ export default function ItemsPage() {
     clearTimeout(timer.current);
     setTyped('');
     applied.current = '';
-    setParams({ search: '', category: '', brand: '' });
+    setParams({ search: '', category: '', brand: '', warranty: '' });
   };
 
   const vault = useCurrentVault();
@@ -88,6 +100,7 @@ export default function ItemsPage() {
     search,
     category,
     brand,
+    warranty,
     sortBy,
     sortOrder,
   });
@@ -157,6 +170,17 @@ export default function ItemsPage() {
           onValueChange={(value) => setParams({ brand: value })}
           options={(brands.data ?? []).map((b) => ({ value: b, label: b }))}
         />
+        {Object.entries(STATUSES).map(([value, label]) => (
+          <Chip
+            key={value}
+            selected={warranty === value}
+            onClick={() =>
+              setParams({ warranty: warranty === value ? '' : value })
+            }
+          >
+            {label}
+          </Chip>
+        ))}
       </div>
 
       {vault.isError || (list.isError && !list.data) ? (

@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useToast } from '@/components/ToastProvider';
 import {
@@ -11,69 +11,23 @@ import {
   Button,
   CATEGORIES,
   DateField,
-  Dialog,
   SelectField,
   TextField,
   type Category,
 } from '@/components/ui';
 import { useSaveItem } from '@/hooks/useItems';
 import { setCurrentVault, useCurrentVault, useVaults } from '@/hooks/useVaults';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { errorText } from '@/lib/api';
+import { todayInIndia } from '@/lib/today';
 import {
   EXTRA_FIELDS,
   itemFormSchema,
   toFormValues,
   toPayload,
-  todayInIndia,
   type Item,
   type ItemFormValues,
 } from '@/lib/validations/item';
-
-/**
- * While `active`, links on the page and closing the tab ask before leaving.
- * The browser's own Back button cannot be stopped this way.
- */
-function useLeaveGuard(active: boolean) {
-  const router = useRouter();
-  const [leavingTo, setLeavingTo] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!active) return;
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.('a[href]');
-      const opensElsewhere =
-        event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey;
-      if (!link || opensElsewhere) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setLeavingTo(link.getAttribute('href'));
-    };
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    document.addEventListener('click', onClick, true);
-    window.addEventListener('beforeunload', onUnload);
-    return () => {
-      document.removeEventListener('click', onClick, true);
-      window.removeEventListener('beforeunload', onUnload);
-    };
-  }, [active]);
-
-  return {
-    leave: (href: string) => (active ? setLeavingTo(href) : router.push(href)),
-    dialog: (
-      <Dialog
-        open={leavingTo !== null}
-        danger
-        title="Leave without saving?"
-        confirmLabel="Leave"
-        cancelLabel="Keep editing"
-        onClose={() => setLeavingTo(null)}
-        onConfirm={() => router.push(leavingTo!)}
-      >
-        <p>What you typed on this page will be lost.</p>
-      </Dialog>
-    ),
-  };
-}
 
 export function ItemForm({ item }: { item?: Item }) {
   const router = useRouter();

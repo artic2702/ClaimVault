@@ -4,6 +4,7 @@ import {
   Card,
   ItemThumb,
   ListRow,
+  WarrantyProgress,
 } from '@/components/ui';
 
 const EXAMPLE = [
@@ -44,6 +45,13 @@ export default function HomePage() {
                 <p className="cv-muted">Voltas, air conditioner</p>
               </div>
             </div>
+            <Card icon="shield-check" title="Warranty">
+              <WarrantyProgress
+                startDate="2026-01-06"
+                endDate="2027-01-05"
+                today="2026-12-24"
+              />
+            </Card>
             <Card icon="receipt-indian-rupee" title="Details">
               <dl className="cv-dl">
                 {EXAMPLE.map(([label, value]) => (
@@ -68,6 +76,11 @@ export default function HomePage() {
             icon="camera"
             title="Keep the bill"
             detail="Photograph the bill and warranty card before they fade or get lost."
+          />
+          <ListRow
+            icon="shield-check"
+            title="See the time left"
+            detail="Know which warranties end soon, and who to call for a claim."
           />
           <ListRow
             icon="search"
