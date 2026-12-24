@@ -12,6 +12,18 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ItemCategory {
+  PHONE
+  LAPTOP
+  AC
+  FRIDGE
+  TV
+  APPLIANCE
+  OTHER
+
+  @@map("item_category")
+}
+
 model User {
   id            String         @id @default(uuid())
   email         String         @unique
@@ -20,6 +32,7 @@ model User {
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
   refreshTokens RefreshToken[]
+  items         Item[]
 
   @@map("users")
 }
@@ -37,4 +50,27 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+model Item {
+  id           String       @id @default(uuid())
+  userId       String       @map("user_id")
+  name         String
+  brand        String
+  model        String?
+  category     ItemCategory
+  price        Decimal      @db.Decimal(12, 2)
+  currency     String       @default("INR") @db.VarChar(3)
+  purchaseDate DateTime     @map("purchase_date") @db.Date
+  serialNumber String?      @map("serial_number")
+  shopName     String?      @map("shop_name")
+  notes        String?
+  attributes   Json?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("items")
 }
