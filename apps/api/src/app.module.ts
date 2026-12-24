@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { envSchema } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
+import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
 
@@ -28,6 +29,7 @@ import { RedisModule } from './redis/redis.module.js';
     RedisModule,
     HealthModule,
     AuthModule,
+    ItemsModule,
   ],
   controllers: [AppController],
   providers: [
