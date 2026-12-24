@@ -25,7 +25,7 @@ export default function DashboardPage() {
   return (
     <div className="cv-page">
       <div className="cv-hi">
-        <h1>Hello, {user?.name.split(' ')[0]}</h1>
+        <h1>Hello{user && `, ${user.name.split(' ')[0]}`}</h1>
         <p>{today}</p>
       </div>
 

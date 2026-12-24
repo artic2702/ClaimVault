@@ -45,17 +45,21 @@
   .cv-shell{flex-direction:row}
   .cv-shell>.cv-bottomnav,.cv-shell .cv-appbar{display:none}
   .cv-shell>.cv-sidenav{display:flex;position:sticky;top:0;height:100dvh;overflow-y:auto}
-  .cv-shell .cv-page{padding:var(--space-8);max-width:1200px;width:100%}
+  .cv-shell .cv-page{padding:var(--space-8);max-width:1440px;width:100%;margin-inline:auto}
+  /* A page that is only a title and an empty state centres it in the space left. */
+  .cv-shell .cv-page:has(>.cv-empty:nth-child(2):last-child){flex:1;grid-template-rows:auto 1fr}
+  .cv-shell .cv-page>.cv-empty:nth-child(2):last-child{align-self:center}
   .cv-app h1{font-size:30px;line-height:36px}
   .cv-toastpos{bottom:var(--space-8)}
   .cv-chips{flex-wrap:wrap;margin:0;padding:0}
   .cv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .cv-form{flex:none;width:100%;max-width:640px;padding:var(--space-8)}
+  .cv-form{flex:none;width:100%;max-width:704px;margin-inline:auto;padding:var(--space-8)}
   .cv-save{margin:0;padding:var(--space-3) 0 var(--space-4);background:var(--background);border:0}
   .cv-top{display:flex;gap:var(--space-3)}
   .cv-top>:first-child{margin-left:-12px;margin-right:auto}
   .cv-phone-only{display:none!important}
 }
+@media (min-width:1600px){.cv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1023.98px){.cv-desk-only{display:none!important}}
 
 /* Landing page: the item detail layout, with the pitch beside an example. */

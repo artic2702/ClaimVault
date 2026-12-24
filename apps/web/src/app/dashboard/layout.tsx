@@ -15,56 +15,71 @@ function currentTab(pathname: string): NavId | undefined {
   if (pathname.startsWith('/dashboard/profile')) return 'profile';
 }
 
-function Shell({ children }: { children: ReactNode }) {
-  const router = useRouter();
+function CurrentSideNav() {
+  return <SideNav current={currentTab(usePathname())} />;
+}
+
+const BOTTOM_NAV_PAGES = [
+  '/dashboard',
+  '/dashboard/items',
+  '/dashboard/alerts',
+  '/dashboard/profile',
+];
+
+/** Other pages have their own bar with a back button instead. */
+function CurrentBottomNav() {
   const pathname = usePathname();
-  const { user, isLoading, isError, refetch } = useCurrentUser();
-
-  useEffect(() => {
-    if (!isLoading && !isError && !user) {
-      router.replace('/login');
-    }
-  }, [isLoading, isError, user, router]);
-
-  if (isError) {
-    return (
-      <main className="cv-page">
-        <LoadError title="ClaimVault didn’t load" onRetry={() => refetch()} />
-      </main>
-    );
-  }
-  if (!user) return <Loading />;
-
-  const tab = currentTab(pathname);
-  // Item pages have their own bar with a back button instead.
-  const hasBottomNav =
-    pathname === '/dashboard/items' || (tab !== 'items' && tab !== 'add');
-
-  return (
-    <ToastProvider>
-      <div className="cv-shell">
-        <SideNav current={tab} />
-        <main>{children}</main>
-        {hasBottomNav && <BottomNav current={tab} />}
-      </div>
-    </ToastProvider>
-  );
+  if (!BOTTOM_NAV_PAGES.includes(pathname)) return null;
+  return <BottomNav current={currentTab(pathname)} />;
 }
 
 function Loading() {
   return (
-    <main className="cv-page cv-late">
+    <div className="cv-page cv-late">
       <Skeleton rows={4} height={84} />
-    </main>
+    </div>
   );
 }
 
+/**
+ * The page renders straight away, while the account is still loading. That
+ * keeps navigation instant, and is safe because the API guards all the data.
+ */
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { user, isLoading, isError, refetch } = useCurrentUser();
+  const isGuest = !isLoading && !isError && !user;
+
+  useEffect(() => {
+    if (isGuest) router.replace('/login');
+  }, [isGuest, router]);
+
   return (
     <div className="cv-app">
-      <Suspense fallback={<Loading />}>
-        <Shell>{children}</Shell>
-      </Suspense>
+      <ToastProvider>
+        <div className="cv-shell">
+          <Suspense fallback={<SideNav />}>
+            <CurrentSideNav />
+          </Suspense>
+          <main>
+            {isError ? (
+              <div className="cv-page">
+                <LoadError
+                  title="ClaimVault didn’t load"
+                  onRetry={() => refetch()}
+                />
+              </div>
+            ) : isGuest ? (
+              <Loading />
+            ) : (
+              <Suspense fallback={<Loading />}>{children}</Suspense>
+            )}
+          </main>
+          <Suspense>
+            <CurrentBottomNav />
+          </Suspense>
+        </div>
+      </ToastProvider>
     </div>
   );
 }
