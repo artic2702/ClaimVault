@@ -328,7 +328,7 @@ function VaultSettings({ vault }: { vault: VaultDetail }) {
       >
         <p>
           {isOwner
-            ? `${vault.name} and every item in it will be deleted for everyone. You can’t undo this.`
+            ? `${vault.name} and every item and photo in it will be deleted for everyone. You can’t undo this.`
             : 'You’ll need a new invite to come back. Items you added stay in the vault.'}
         </p>
       </Dialog>

@@ -159,19 +159,19 @@ export const CATEGORY: Record<Category, { icon: IconName; label: string }> = {
   KITCHEN: { icon: 'cooking-pot', label: 'Kitchen' }, OTHER: { icon: 'package', label: 'Other' },
 };
 export const CATEGORIES: Option[] = (Object.keys(CATEGORY) as Category[]).map(value => ({ value, label: CATEGORY[value].label }));
-export interface ItemThumbProps { category: Category; /** The user's product photo. Without it the category icon shows. */ photo?: string; size?: number }
+export interface ItemThumbProps { category: Category; /** The user's product photo. Without it the category icon shows. */ photo?: string | null; size?: number }
 export function ItemThumb({ category, photo, size = 56 }: ItemThumbProps) {
   return <span className="cv-thumb" style={{ width: size, height: size }}>{photo ? /* eslint-disable-next-line @next/next/no-img-element -- private photo, not for the image optimizer */
-    <img src={photo} alt="" /> : <Icon name={CATEGORY[category].icon} size={Math.round(size / 2)} />}</span>;
+    <img src={photo} alt="" loading="lazy" /> : <Icon name={CATEGORY[category].icon} size={Math.round(size / 2)} />}</span>;
 }
-export interface ItemSummary { name: string; brand: string | null; category: Category; price: string | null; currency: string; warrantyEnd?: string; photo?: string }
+export interface ItemSummary { name: string; brand: string | null; category: Category; price: string | null; currency: string; warrantyEnd?: string; photoUrl?: string | null }
 export interface ItemLinkProps { item: ItemSummary; href: string; today?: string }
 export function ItemRow({ item, href, today }: ItemLinkProps) {
-  return <Link className="cv-row" href={href}><ItemThumb category={item.category} photo={item.photo} size={48} />
+  return <Link className="cv-row" href={href}><ItemThumb category={item.category} photo={item.photoUrl} size={48} />
     <span className="cv-row__main"><b>{item.name}</b><span>{item.brand ?? CATEGORY[item.category].label}</span></span><StatusBadge {...getWarranty(item.warrantyEnd, today)} /></Link>;
 }
 export function ItemCard({ item, href, today }: ItemLinkProps) {
-  return <Link className="cv-itemcard" href={href}><ItemThumb category={item.category} photo={item.photo} size={72} />
+  return <Link className="cv-itemcard" href={href}><ItemThumb category={item.category} photo={item.photoUrl} size={72} />
     <span className="cv-row__main"><b>{item.name}</b><span>{item.brand ?? CATEGORY[item.category].label}</span>
       <span className="cv-itemcard__foot"><span className="cv-price">{item.price && formatMoney(item.price, item.currency)}</span><StatusBadge {...getWarranty(item.warrantyEnd, today)} /></span></span></Link>;
 }
@@ -183,7 +183,7 @@ export function Card({ title, icon, action, flush, children }: CardProps) {
 }
 export interface TabsProps { label: string; tabs: { id: string; label: string; content: React.ReactNode }[] }
 export function Tabs({ label, tabs }: TabsProps) {
-  const [on, setOn] = React.useState(0); const id = React.useId(); const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const [chosen, setOn] = React.useState(0); const on = Math.min(chosen, tabs.length - 1); const id = React.useId(); const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const go = (i: number) => { const n = (i + tabs.length) % tabs.length; setOn(n); refs.current[n]?.focus(); };
   return <div className="cv-tabs"><div role="tablist" aria-label={label}>{tabs.map((t, i) =>
     <button key={t.id} ref={el => { refs.current[i] = el; }} type="button" role="tab" id={`${id}t${i}`} aria-controls={`${id}p`} aria-selected={i === on} tabIndex={i === on ? 0 : -1}
