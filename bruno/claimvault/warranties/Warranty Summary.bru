@@ -1,0 +1,15 @@
+meta {
+  name: Warranty Summary
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/items/summary?vaultId={{vaultId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  vaultId: {{vaultId}}
+}

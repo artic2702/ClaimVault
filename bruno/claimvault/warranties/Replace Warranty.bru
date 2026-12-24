@@ -1,0 +1,22 @@
+meta {
+  name: Replace Warranty
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/items/{{itemId}}/warranties/{{warrantyId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "STANDARD",
+    "provider": "LG",
+    "startDate": "2026-04-12",
+    "endDate": "2028-04-11",
+    "coverage": "Parts and labour. Gas refill is not covered.",
+    "claimPhone": "1800 555 0100"
+  }
+}

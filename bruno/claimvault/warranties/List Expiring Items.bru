@@ -1,0 +1,17 @@
+meta {
+  name: List Expiring Items
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/items?vaultId={{vaultId}}&warranty=expiring&sortBy=warrantyEnd
+  body: none
+  auth: none
+}
+
+params:query {
+  vaultId: {{vaultId}}
+  warranty: expiring
+  sortBy: warrantyEnd
+}

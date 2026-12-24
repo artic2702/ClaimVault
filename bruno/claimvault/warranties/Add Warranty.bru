@@ -1,0 +1,26 @@
+meta {
+  name: Add Warranty
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/items/{{itemId}}/warranties
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "STANDARD",
+    "provider": "LG",
+    "startDate": "2026-04-12",
+    "endDate": "2027-04-11",
+    "coverage": "Parts and labour. Gas refill is not covered.",
+    "claimPhone": "1800 555 0100"
+  }
+}
+
+script:post-response {
+  bru.setVar("warrantyId", res.body.warranties?.[0]?.id);
+}
