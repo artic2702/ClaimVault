@@ -6,8 +6,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
-import { apiFetch } from '@/lib/api';
+import { ResetOnLeave } from '@/components/ResetOnLeave';
+import { Banner, Button, TextField } from '@/components/ui';
+import { ApiError, apiFetch } from '@/lib/api';
 import {
+  authErrorText,
   loginSchema,
   type AuthResponse,
   type LoginInput,
@@ -53,106 +56,59 @@ function LoginForm() {
     loginMutation.mutate(data);
   };
 
+  const { error } = loginMutation;
+  const wrongPassword = error instanceof ApiError && error.status === 401;
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Sign in to ClaimVault
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Access your saved receipts and warranty reminders
-          </p>
-        </div>
-
-        {justRegistered && !loginMutation.isError && (
-          <div
-            role="status"
-            className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800"
-          >
-            Account created! Sign in below to continue.
-          </div>
+    <main className="cv-app min-h-dvh">
+      <form className="cv-auth" noValidate onSubmit={handleSubmit(onSubmit)}>
+        <Link href="/" className="cv-wordmark">
+          ClaimVault
+        </Link>
+        <h1>Sign in</h1>
+        {justRegistered && !error && (
+          <Banner kind="success" title="Account created">
+            Sign in to continue.
+          </Banner>
         )}
-
-        {loginMutation.isError && (
-          <div
-            role="alert"
-            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
+        {error && (
+          <Banner
+            kind="error"
+            title={wrongPassword ? 'That didn’t match' : 'You’re not signed in'}
           >
-            {loginMutation.error instanceof Error
-              ? loginMutation.error.message
-              : 'Sign in failed. Please try again.'}
-          </div>
+            {wrongPassword
+              ? 'Check your email and password, then try again.'
+              : authErrorText(error)}
+          </Banner>
         )}
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-          className="space-y-4"
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <Button
+          type="submit"
+          block
+          busyText={loginMutation.isPending ? 'Signing in…' : undefined}
         >
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="rahul@example.com"
-              {...register('email')}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
-            {errors.email && (
-              <p className="mt-1 text-xs text-red-600">
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Enter your password"
-              {...register('password')}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            />
-            {errors.password && (
-              <p className="mt-1 text-xs text-red-600">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={loginMutation.isPending}
-            className="mt-2 w-full cursor-pointer rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link
-            href="/register"
-            className="font-semibold text-slate-900 hover:underline"
-          >
-            Create one
+          Sign in
+        </Button>
+        <p className="cv-auth__swap">
+          New to ClaimVault?{' '}
+          <Link href="/register" className="cv-link">
+            Create account
           </Link>
         </p>
-      </div>
+      </form>
     </main>
   );
 }
@@ -160,7 +116,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense fallback={null}>
-      <LoginForm />
+      <ResetOnLeave>
+        <LoginForm />
+      </ResetOnLeave>
     </Suspense>
   );
 }
