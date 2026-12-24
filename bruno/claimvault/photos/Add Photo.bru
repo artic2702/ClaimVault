@@ -1,0 +1,28 @@
+meta {
+  name: Add Photo
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/items/{{itemId}}/photos
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "RECEIPT",
+    "size": 127722
+  }
+}
+
+script:post-response {
+  bru.setVar("photoId", res.body.id);
+}
+
+docs {
+  Returns a link that accepts one JPEG of exactly `size` bytes for 5 minutes.
+  PUT the file to `upload.url` with the headers in `upload.headers`,
+  then send Complete Photo.
+}
