@@ -20,6 +20,11 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   /** Resend's own test sender. It only delivers to the account's owner. */
   EMAIL_FROM: z.string().default('ClaimVault <onboarding@resend.dev>'),
+  /** The key pair for notifications. Without it, none are offered. */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  /** Where Google or Apple can reach us if we send too much. */
+  VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
 });
 
 export type Env = z.infer<typeof envSchema>;

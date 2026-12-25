@@ -21,7 +21,7 @@ export interface ReminderEmailInput {
 }
 
 /** Kitchen and other items have no word that fits, so their name is used. */
-const CATEGORY_WORD: Partial<Record<ItemCategory, string>> = {
+export const CATEGORY_WORD: Partial<Record<ItemCategory, string>> = {
   PHONE: 'phone',
   LAPTOP: 'laptop',
   AC: 'AC',
@@ -29,6 +29,12 @@ const CATEGORY_WORD: Partial<Record<ItemCategory, string>> = {
   TV: 'TV',
   WASHER: 'washing machine',
 };
+
+export function reminderTitle(product: string, daysLeft: number): string {
+  return daysLeft === 0
+    ? `Your ${product} warranty ends today`
+    : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left on your ${product} warranty`;
+}
 
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -63,10 +69,7 @@ export function buildReminderEmail({
     word ? [item.brand, word].filter(Boolean).join(' ') : item.name
   ).replace(/\s+/g, ' ');
   const end = formatDate(item.warrantyEnd);
-  const title =
-    daysLeft === 0
-      ? `Your ${product} warranty ends today`
-      : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left on your ${product} warranty`;
+  const title = reminderTitle(product, daysLeft);
   const message =
     `Hello ${input.userName.split(' ')[0]}, the warranty on your ${item.name} ` +
     (daysLeft === 0

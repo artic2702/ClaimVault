@@ -58,28 +58,29 @@ enum VaultRole {
   @@map("vault_role")
 }
 
-enum ReminderEmail {
+/// How far an email or notification about a reminder got.
+enum ReminderDelivery {
   /// Waiting to be sent, or waiting to be tried again.
   PENDING
   SENT
   /// Not wanted, or no longer true when its turn came.
   SKIPPED
-  /// The email service refused it for good, such as for a wrong address.
+  /// Refused for good, such as for a wrong address.
   FAILED
 
-  @@map("reminder_email")
+  @@map("reminder_delivery")
 }
 
 model User {
-  id            String          @id @default(uuid())
-  email         String          @unique
-  passwordHash  String          @map("password_hash")
+  id            String             @id @default(uuid())
+  email         String             @unique
+  passwordHash  String             @map("password_hash")
   name          String
-  remindByEmail Boolean         @default(true) @map("remind_by_email")
+  remindByEmail Boolean            @default(true) @map("remind_by_email")
   /// How many days before a warranty ends. Any of 30, 7 and 1; empty means never.
-  reminderDays  Int[]           @default([30, 7, 1]) @map("reminder_days")
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
+  reminderDays  Int[]              @default([30, 7, 1]) @map("reminder_days")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
   refreshTokens RefreshToken[]
   personalVault Vault?
   memberships   VaultMember[]
@@ -87,8 +88,26 @@ model User {
   photosAdded   ItemPhoto[]
   servicesAdded ServiceRecord[]
   reminders     ReminderLog[]
+  pushDevices   PushSubscription[]
 
   @@map("users")
+}
+
+/// A phone or browser that shows our notifications.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  /// A secret address at Google, Apple, Mozilla or Microsoft.
+  endpoint  String   @unique
+  /// The keys that only let this device read our messages.
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model RefreshToken {
@@ -224,18 +243,19 @@ model ServiceRecord {
 /// One reminder for one person. The row is written before any email is sent, and
 /// the unique key is what stops the same reminder from going out twice.
 model ReminderLog {
-  id          String        @id @default(uuid())
-  userId      String        @map("user_id")
-  itemId      String        @map("item_id")
+  id          String           @id @default(uuid())
+  userId      String           @map("user_id")
+  itemId      String           @map("item_id")
   /// The end date it was about. A renewed warranty has a new date, so it gets
   /// new reminders.
-  warrantyEnd DateTime      @map("warranty_end") @db.Date
+  warrantyEnd DateTime         @map("warranty_end") @db.Date
   /// 30, 7 or 1.
-  daysBefore  Int           @map("days_before")
-  email       ReminderEmail
-  emailedAt   DateTime?     @map("emailed_at")
-  readAt      DateTime?     @map("read_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
+  daysBefore  Int              @map("days_before")
+  email       ReminderDelivery
+  push        ReminderDelivery
+  emailedAt   DateTime?        @map("emailed_at")
+  readAt      DateTime?        @map("read_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
