@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
+import { REMINDERS_KEY } from '@/hooks/useReminders';
 import { apiFetch } from '@/lib/api';
 import type {
   InvitePreview,
@@ -84,7 +85,11 @@ export function useVaultAction<Result>() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (change: () => Promise<Result>) => change(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['vaults'] }),
+    onSuccess: () => {
+      // Joining a vault brings its reminders along.
+      void queryClient.invalidateQueries({ queryKey: REMINDERS_KEY });
+      return queryClient.invalidateQueries({ queryKey: ['vaults'] });
+    },
   });
 }
 
@@ -98,6 +103,7 @@ export function useExitVault(vaultId: string) {
         vaults?.filter((vault) => vault.id !== vaultId),
       );
       queryClient.removeQueries({ queryKey: ['items'] });
+      void queryClient.invalidateQueries({ queryKey: REMINDERS_KEY });
     },
   });
 }

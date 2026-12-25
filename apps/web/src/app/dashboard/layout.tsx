@@ -6,6 +6,7 @@ import { LoadError } from '@/components/LoadError';
 import { ToastProvider } from '@/components/ToastProvider';
 import { BottomNav, SideNav, Skeleton, type NavId } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useReminders } from '@/hooks/useReminders';
 
 function currentTab(pathname: string): NavId | undefined {
   if (pathname === '/dashboard') return 'home';
@@ -16,7 +17,8 @@ function currentTab(pathname: string): NavId | undefined {
 }
 
 function CurrentSideNav() {
-  return <SideNav current={currentTab(usePathname())} />;
+  const { data } = useReminders();
+  return <SideNav current={currentTab(usePathname())} alerts={data?.unread} />;
 }
 
 const BOTTOM_NAV_PAGES = [
@@ -29,8 +31,9 @@ const BOTTOM_NAV_PAGES = [
 /** Other pages have their own bar with a back button instead. */
 function CurrentBottomNav() {
   const pathname = usePathname();
+  const { data } = useReminders();
   if (!BOTTOM_NAV_PAGES.includes(pathname)) return null;
-  return <BottomNav current={currentTab(pathname)} />;
+  return <BottomNav current={currentTab(pathname)} alerts={data?.unread} />;
 }
 
 function Loading() {
