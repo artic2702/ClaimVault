@@ -1,0 +1,15 @@
+meta {
+  name: Update Reminder Settings
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/reminders/settings
+  body: json
+  auth: none
+}
+
+body:json {
+  { "remindByEmail": true, "reminderDays": [30, 7, 1] }
+}
