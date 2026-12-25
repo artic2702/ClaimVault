@@ -1,4 +1,4 @@
-import { todayInIndia } from './today.js';
+import { todayInIndia } from './dates.js';
 
 describe('todayInIndia', () => {
   it('is already the next day in India at 18:30 UTC', () => {

@@ -34,6 +34,13 @@ enum PhotoType {
   @@map("photo_type")
 }
 
+enum WarrantyType {
+  STANDARD
+  EXTENDED
+
+  @@map("warranty_type")
+}
+
 enum VaultRole {
   OWNER
   MEMBER
@@ -123,15 +130,42 @@ model Item {
   shopName     String?      @map("shop_name")
   notes        String?
   attributes   Json?
+  /// The latest end date of its warranties, so lists can filter and sort by it.
+  /// Only WarrantiesService changes it. The status is never stored, because it
+  /// changes by itself as days pass.
+  warrantyEnd  DateTime?    @map("warranty_end") @db.Date
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  vault     Vault       @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  createdBy User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  photos    ItemPhoto[]
+  vault      Vault       @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  createdBy  User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos     ItemPhoto[]
+  warranties Warranty[]
 
   @@index([vaultId, createdAt])
+  @@index([vaultId, warrantyEnd])
   @@map("items")
+}
+
+/// A period in which an item is covered. At most one of each type per item.
+model Warranty {
+  id         String       @id @default(uuid())
+  itemId     String       @map("item_id")
+  type       WarrantyType
+  /// The brand, shop or company that repairs it.
+  provider   String
+  startDate  DateTime     @map("start_date") @db.Date
+  /// The last day it is covered.
+  endDate    DateTime     @map("end_date") @db.Date
+  coverage   String?
+  claimPhone String?      @map("claim_phone")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, type])
+  @@map("warranties")
 }
 
 /// A photo of an item. The file itself is in S3, under storageKey.

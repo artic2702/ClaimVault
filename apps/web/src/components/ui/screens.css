@@ -36,8 +36,14 @@
 .cv-title .cv-thumb{background:var(--card)}
 .cv-top{display:none}
 
+.cv-home{display:grid;gap:var(--space-5)}
+.cv-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.cv-cover{display:flex;align-items:start;justify-content:space-between;gap:var(--space-2);margin:var(--space-4) 0}
+.cv-cover p{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
+.cv-cover .cv-btn{flex:none;margin:-12px -12px -12px 0}
+
 /* On a phone the photos come first, edge to edge, and .cv-cols is not a box. */
-.cv-cols{display:contents}
+.cv-cols,.cv-cols>div{display:contents}
 .cv-gallery{order:-1;min-width:0;margin:calc(var(--space-4)*-1) calc(var(--space-4)*-1) 0;background:var(--card);border-bottom:1px solid var(--border)}
 .cv-photo{display:grid;place-items:center;align-content:center;gap:var(--space-3);flex:0 0 100%;width:100%;height:220px;padding:0;border:0;background:var(--card-subtle);overflow:hidden;scroll-snap-align:center}
 .cv-app .cv-photo:focus-visible{outline-offset:-3px}
@@ -87,7 +93,16 @@
   .cv-form{flex:none;width:100%;max-width:704px;margin-inline:auto;padding:var(--space-8)}
   .cv-save{margin:0;padding:var(--space-3) 0 var(--space-4);background:var(--background);border:0}
   .cv-top{display:flex;gap:var(--space-3)}
-  .cv-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-6);align-items:start}
+  .cv-home,.cv-three{gap:var(--space-3)}
+  .cv-hero .cv-card{padding:var(--space-5)}
+  .cv-hero__in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8);align-items:end}
+  .cv-hero__fig{font-size:48px;line-height:48px;font-weight:500;letter-spacing:-.04em}
+  .cv-hero__in .cv-progress__head{display:none}
+  .cv-hero__in .cv-progress__track{margin-top:0}
+  .cv-hero__acts{display:flex;gap:var(--space-2);margin-top:var(--space-6)}
+  .cv-hero__acts .cv-btn{flex:1}
+  .cv-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--space-3);align-items:start}
+  .cv-cols>div{display:grid;gap:var(--space-3);min-width:0}
   .cv-gallery{order:0;margin:0;padding:var(--space-4);border:1px solid var(--border);border-radius:var(--rounded-2xl);box-shadow:var(--shadow-sm)}
   .cv-gallery .cv-photo{border-radius:var(--rounded-lg)}
   .cv-gallery [role=tabpanel]{padding-top:var(--space-3)}

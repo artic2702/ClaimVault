@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { Category } from '@/components/ui';
+import { todayInIndia } from '@/lib/today';
+import type { Warranty } from '@/lib/validations/warranty';
 
 export interface Item {
   id: string;
@@ -18,6 +20,10 @@ export interface Item {
   attributes: Record<string, unknown> | null;
   /** Temporary link to the newest product photo. */
   photoUrl: string | null;
+  /** The latest end date of its warranties. */
+  warrantyEnd: string | null;
+  /** At most one of each type, by start date. */
+  warranties: Warranty[];
   createdAt: string;
   updatedAt: string;
 }
@@ -82,11 +88,6 @@ export const EXTRA_FIELDS: Partial<Record<Category, ExtraField>> = {
         : 'Enter a size up to 200, such as 43',
   },
 };
-
-/** Today in India, the same rule the API uses. */
-export function todayInIndia(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format();
-}
 
 const optionalText = (label: string, max: number) =>
   z.string().trim().max(max, `${label} can have up to ${max} characters`);

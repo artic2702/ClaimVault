@@ -1,0 +1,11 @@
+meta {
+  name: Delete Warranty
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/items/{{itemId}}/warranties/{{warrantyId}}
+  body: none
+  auth: none
+}

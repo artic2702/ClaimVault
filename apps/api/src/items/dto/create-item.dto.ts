@@ -12,18 +12,9 @@ import {
   ValidateBy,
   ValidateIf,
 } from 'class-validator';
-import { todayInIndia } from '../../common/today.js';
+import { todayInIndia } from '../../common/dates.js';
+import { trimOptionalToNull, trimString } from '../../common/transforms.js';
 import { ItemCategory } from '../../generated/prisma/enums.js';
-
-function trimString({ value }: { value: unknown }): unknown {
-  return typeof value === 'string' ? value.trim() : value;
-}
-
-function trimOptionalToNull({ value }: { value: unknown }): unknown {
-  if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
-  return trimmed.length === 0 ? null : trimmed;
-}
 
 function IsNotFutureDate(): PropertyDecorator {
   return ValidateBy({

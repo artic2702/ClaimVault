@@ -5,17 +5,22 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api';
+import type { WarrantyStatus } from '@/components/ui';
 import type {
   Item,
   ItemPayload,
   ItemsPage,
 } from '@/lib/validations/item';
+import type { WarrantyPayload } from '@/lib/validations/warranty';
 
 export interface ItemFilters {
   search: string;
   category: string;
   brand: string;
-  sortBy: 'createdAt' | 'purchaseDate' | 'price' | 'name';
+  /** A WarrantyStatus, or "" for all. */
+  warranty: string;
+  /** warrantyEnd means ending first, whatever the order says. */
+  sortBy: 'createdAt' | 'purchaseDate' | 'price' | 'name' | 'warrantyEnd';
   sortOrder: 'asc' | 'desc';
 }
 
@@ -52,6 +57,30 @@ export function useRecentItems(vaultId: string | undefined) {
   return useQuery({
     queryKey: ['items', 'list', vaultId, 'recent'],
     queryFn: () => apiFetch<ItemsPage>(listPath(vaultId!, { limit: 5 })),
+    enabled: vaultId !== undefined,
+  });
+}
+
+/** The few items whose warranty ends soonest. */
+export function useEndingFirst(vaultId: string | undefined) {
+  return useQuery({
+    queryKey: ['items', 'list', vaultId, 'ending'],
+    queryFn: () =>
+      apiFetch<ItemsPage>(
+        listPath(vaultId!, { sortBy: 'warrantyEnd', limit: 5 }),
+      ),
+    enabled: vaultId !== undefined,
+  });
+}
+
+/** How many items have each warranty status. */
+export function useWarrantySummary(vaultId: string | undefined) {
+  return useQuery({
+    queryKey: ['items', 'list', vaultId, 'summary'],
+    queryFn: () =>
+      apiFetch<Record<WarrantyStatus, number>>(
+        `/items/summary?vaultId=${vaultId}`,
+      ),
     enabled: vaultId !== undefined,
   });
 }
@@ -109,4 +138,35 @@ export function useDeleteItem(id: string) {
     mutationFn: () => apiFetch<null>(`/items/${id}`, { method: 'DELETE' }),
     onSuccess: refreshLists,
   });
+}
+
+function useWarrantyChange<T>(change: (input: T) => Promise<Item>) {
+  const queryClient = useQueryClient();
+  const refreshLists = useRefreshLists();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: (item) => {
+      queryClient.setQueryData(itemKey(item.id), item);
+      refreshLists();
+    },
+  });
+}
+
+/** Adds a warranty to the item, or replaces the given one. */
+export function useSaveWarranty(itemId: string, warrantyId?: string) {
+  const path = `/items/${itemId}/warranties`;
+  return useWarrantyChange((payload: WarrantyPayload) =>
+    apiFetch<Item>(warrantyId ? `${path}/${warrantyId}` : path, {
+      method: warrantyId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    }),
+  );
+}
+
+export function useDeleteWarranty(itemId: string) {
+  return useWarrantyChange((warrantyId: string) =>
+    apiFetch<Item>(`/items/${itemId}/warranties/${warrantyId}`, {
+      method: 'DELETE',
+    }),
+  );
 }
