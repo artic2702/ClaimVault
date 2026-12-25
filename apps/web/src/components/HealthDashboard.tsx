@@ -41,13 +41,14 @@ async function fetchSystemStatus(): Promise<{
       status: { api: 'ok', db: data.db, redis: data.redis },
       error:
         failed.length > 0
-          ? `${failed.join(' and ')} unreachable (HTTP ${res.status}). Check that the Docker container is running.`
+          ? `${failed.join(' and ')} can’t be reached. Try again in a minute.`
           : null,
     };
   } catch {
     return {
       status: { api: 'error', db: 'unknown', redis: 'unknown' },
-      error: `Cannot reach NestJS API at ${API_URL}/health. Make sure apps/api is running on port 4000.`,
+      error:
+        'The API isn’t answering. It sleeps when nobody uses it and needs about a minute to wake up. Then check again.',
     };
   }
 }

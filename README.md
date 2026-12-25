@@ -111,3 +111,12 @@ py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest
 ```
+
+## Hosting
+
+Made to run on free plans: Vercel (web app), Render (API and Redis), Neon (PostgreSQL) and S3 (photos).
+
+1. **Neon:** create a project in Singapore and copy the connection string without pooling.
+2. **Render:** New, then Blueprint, and choose this repository. `render.yaml` creates the API and Redis, and Render asks for the missing values.
+3. **Vercel:** import this repository with the root directory `apps/web`. Set `API_URL` to the Render address (without `/api`) and `PROXY_SECRET` to the value Render made.
+4. On Render, set `WEB_URL` and `VAPID_SUBJECT` to the Vercel address, and add that address to the bucket's CORS rules.

@@ -587,3 +587,22 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 ### Open Issues
 - The first scan downloads about 20 MB.
 - Not tested on a real phone, in Safari, or with real Indian paper bills.
+
+---
+## Phase 11: Free Hosting (prepared, not online yet)
+
+### What Was Built
+- **`render.yaml`**: creates the API and Redis on Render's free plan and runs the migrations at the end of each build.
+- **Web app passes `/api` on** (`apps/web/src/proxy.ts`), so the sign-in cookies belong to one site.
+- **Sign-in limits per visitor** (`VisitorThrottlerGuard`): the visitor's address only counts together with a secret shared by the web app and the API.
+- **`/wake`**: called daily by Vercel, so a sleeping API still sends the reminders. Opening the sign-in page wakes it too.
+
+### Bug Fixed
+- The service worker compared whole addresses with the API address, so the short `/api` would have turned offline reading off without an error.
+
+### Tested
+- 219 API e2e tests, 4 of them new. The build and start commands in Linux containers with 512 MB and 0.1 CPU, and the web app in a browser on top of that.
+
+### Open Issues
+- Not tried on Vercel, Render and Neon themselves.
+- The first visit after a quiet time can take about a minute.

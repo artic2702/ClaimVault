@@ -1,8 +1,19 @@
 import type { NextConfig } from "next";
 
+const { VERCEL, API_URL, PROXY_SECRET } = process.env;
+
+// Without these the site would build, and then fail for every visitor.
+if (VERCEL && !(API_URL && PROXY_SECRET)) {
+  throw new Error("Set API_URL and PROXY_SECRET in the Vercel project.");
+}
+
 const nextConfig: NextConfig = {
   // A new version makes the service worker drop the pages it saved.
-  env: { APP_VERSION: Date.now().toString(36) },
+  env: {
+    APP_VERSION: Date.now().toString(36),
+    // Online, src/proxy.ts passes /api on to the API.
+    ...(API_URL && { NEXT_PUBLIC_API_URL: "/api" }),
+  },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
