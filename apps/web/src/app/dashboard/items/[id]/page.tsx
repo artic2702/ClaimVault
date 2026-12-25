@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ItemLoader } from '@/components/ItemLoader';
 import { ItemPhotos } from '@/components/ItemPhotos';
+import { ServiceHistoryCard } from '@/components/ServiceHistoryCard';
 import { WarrantyCard } from '@/components/WarrantyCard';
 import { useToast } from '@/components/ToastProvider';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui';
 import { useDeleteItem } from '@/hooks/useItems';
 import { usePhotos } from '@/hooks/usePhotos';
+import { useServices } from '@/hooks/useServices';
 import { useVaults } from '@/hooks/useVaults';
 import { errorText } from '@/lib/api';
 import { EXTRA_FIELDS, type Item } from '@/lib/validations/item';
@@ -31,6 +33,7 @@ function ItemDetail({ item }: { item: Item }) {
   const vault = vaults?.find(({ id }) => id === item.vaultId);
   const deleteItem = useDeleteItem(item.id);
   const photoCount = usePhotos(item.id).data?.length ?? 0;
+  const serviceCount = useServices(item.id).data?.length ?? 0;
   const [isConfirming, setConfirming] = useState(false);
   const willBeDeleted = new Intl.ListFormat('en-IN').format([
     item.name,
@@ -40,6 +43,13 @@ function ItemDetail({ item }: { item: Item }) {
       : []),
     ...(photoCount > 0
       ? [photoCount === 1 ? '1 photo' : `${photoCount} photos`]
+      : []),
+    ...(serviceCount > 0
+      ? [
+          serviceCount === 1
+            ? '1 service record'
+            : `${serviceCount} service records`,
+        ]
       : []),
   ]);
 
@@ -132,6 +142,7 @@ function ItemDetail({ item }: { item: Item }) {
         <div className="cv-cols">
           <div>
             <WarrantyCard item={item} />
+            <ServiceHistoryCard item={item} />
           </div>
           <div>
             <ItemPhotos

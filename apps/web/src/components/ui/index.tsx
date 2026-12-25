@@ -190,12 +190,13 @@ export function Tabs({ label, tabs }: TabsProps) {
       onClick={() => setOn(i)} onKeyDown={e => { if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); }}>{t.label}</button>)}</div>
     <div role="tabpanel" id={`${id}p`} aria-labelledby={`${id}t${on}`}>{tabs[on].content}</div></div>;
 }
-export interface ServiceEvent { id: string; date: string; type: 'Repair' | 'Service' | 'Claim'; description: string; centre: string; cost: number }
+export interface ServiceEvent { id: string; date: string; type: 'Repair' | 'Service' | 'Claim'; description: string; centre?: string | null; /** 0 reads "no charge". */ cost: number; currency?: string; /** Quiet Buttons. */ actions?: React.ReactNode }
 export interface TimelineProps { events: ServiceEvent[] }
 export function Timeline({ events }: TimelineProps) {
   return <ol className="cv-timeline">{events.map(e => <li key={e.id}><span className="cv-timeline__dot"><Icon name={e.type === 'Claim' ? 'shield-check' : 'wrench'} size={16} /></span>
     <p className="cv-timeline__top"><b>{e.type}</b><span>{formatDate(e.date)}</span></p><p>{e.description}</p>
-    <p className="cv-muted">{e.centre}, {e.cost ? formatMoney(e.cost) : 'no charge'}</p></li>)}</ol>;
+    <p className="cv-muted">{e.centre && `${e.centre}, `}{e.cost ? formatMoney(e.cost, e.currency) : e.centre ? 'no charge' : 'No charge'}</p>
+    {e.actions && <div className="cv-timeline__acts">{e.actions}</div>}</li>)}</ol>;
 }
 
 export type NavId = 'home' | 'items' | 'add' | 'alerts' | 'profile';

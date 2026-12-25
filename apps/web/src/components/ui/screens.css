@@ -42,8 +42,15 @@
 .cv-cover p{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .cv-cover .cv-btn{flex:none;margin:-12px -12px -12px 0}
 
+.cv-timeline p{white-space:pre-line;overflow-wrap:anywhere}
+.cv-timeline__acts{display:flex;flex-wrap:wrap;margin:0 0 -12px -12px}
+.cv-legend span{font-weight:400;color:var(--muted-foreground)}
+.cv-billrow{display:flex;align-items:center;justify-content:space-between}
+
 /* On a phone the photos come first, edge to edge, and .cv-cols is not a box. */
 .cv-cols,.cv-cols>div{display:contents}
+.cv-history{order:1;min-width:0}
+.cv-page>.cv-btn.cv-phone-only{order:2}
 .cv-gallery{order:-1;min-width:0;margin:calc(var(--space-4)*-1) calc(var(--space-4)*-1) 0;background:var(--card);border-bottom:1px solid var(--border)}
 .cv-photo{display:grid;place-items:center;align-content:center;gap:var(--space-3);flex:0 0 100%;width:100%;height:220px;padding:0;border:0;background:var(--card-subtle);overflow:hidden;scroll-snap-align:center}
 .cv-app .cv-photo:focus-visible{outline-offset:-3px}
