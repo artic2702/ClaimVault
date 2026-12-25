@@ -16,6 +16,11 @@ export const envSchema = z.object({
   OCR_URL: z.url().default('http://localhost:8000'),
   /** Where the web app runs: allowed to call the API, and linked in emails. */
   WEB_URL: z.url().default('http://localhost:3000'),
+  /**
+   * Shared with the web app, which passes the visitors' requests on. Only
+   * needed online: see VisitorThrottlerGuard.
+   */
+  PROXY_SECRET: z.string().min(32).optional(),
   /** Without it, reminders show in the app but no email is sent. */
   RESEND_API_KEY: z.string().optional(),
   /** Resend's own test sender. It only delivers to the account's owner. */
