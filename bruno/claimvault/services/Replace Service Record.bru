@@ -1,0 +1,19 @@
+meta {
+  name: Replace Service Record
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/items/{{itemId}}/services/{{serviceId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "CLAIM",
+    "date": "2026-09-18",
+    "description": "Fan motor replaced under warranty."
+  }
+}

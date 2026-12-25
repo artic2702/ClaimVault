@@ -9,5 +9,6 @@ import { PhotosService } from './photos.service.js';
   imports: [AuthModule, ItemsModule, StorageModule],
   controllers: [PhotosController],
   providers: [PhotosService],
+  exports: [PhotosService],
 })
 export class PhotosModule {}

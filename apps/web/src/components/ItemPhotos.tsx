@@ -7,7 +7,7 @@ import { useToast } from '@/components/ToastProvider';
 import { Banner, Button, Dialog, Tabs } from '@/components/ui';
 import { useDeletePhoto, usePhotos } from '@/hooks/usePhotos';
 import { errorText } from '@/lib/api';
-import { PHOTO_TYPES, type PhotoType } from '@/lib/validations/photo';
+import { PHOTO_TYPES, type GalleryPhotoType } from '@/lib/validations/photo';
 
 /** An item's photos in tabs, with adding, viewing and deleting. */
 export function ItemPhotos({
@@ -20,7 +20,7 @@ export function ItemPhotos({
   const toast = useToast();
   const { data: photos, isError, refetch } = usePhotos(itemId);
   const deletePhoto = useDeletePhoto(itemId);
-  const [addingType, setAddingType] = useState<PhotoType>();
+  const [addingType, setAddingType] = useState<GalleryPhotoType>();
   const [openId, setOpenId] = useState<string>();
   const [deletingId, setDeletingId] = useState<string>();
   const openPhoto = photos?.find(({ id }) => id === openId);
@@ -30,7 +30,7 @@ export function ItemPhotos({
     setDeletingId(undefined);
   };
 
-  const panel = (type: PhotoType) => {
+  const panel = (type: GalleryPhotoType) => {
     const name = PHOTO_TYPES[type].toLowerCase();
     const add = (text: string) => (
       <Button
@@ -87,7 +87,7 @@ export function ItemPhotos({
   };
 
   // Other has no tab until it is used, as most items never need it.
-  const types = (Object.keys(PHOTO_TYPES) as PhotoType[]).filter(
+  const types = (Object.keys(PHOTO_TYPES) as GalleryPhotoType[]).filter(
     (type) => type !== 'OTHER' || photos?.some((photo) => photo.type === type),
   );
 

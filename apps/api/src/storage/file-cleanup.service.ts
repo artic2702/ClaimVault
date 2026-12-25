@@ -4,11 +4,14 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { PhotoType } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService, UPLOAD_URL_SECONDS } from './storage.service.js';
 
 const HOUR = 60 * 60 * 1000;
 const ABANDONED_AFTER = HOUR;
+/** A bill is uploaded while its form is still being filled in. */
+const UNSAVED_BILL_AFTER = 24 * HOUR;
 /** Longer than an upload link lives, so nothing can arrive after the end. */
 const KEEP_FOR = 2 * UPLOAD_URL_SECONDS * 1000;
 const BATCH = 1000;
@@ -44,8 +47,17 @@ export class FileCleanupService
     try {
       await this.prisma.itemPhoto.deleteMany({
         where: {
-          uploadedAt: null,
-          createdAt: { lt: new Date(Date.now() - ABANDONED_AFTER) },
+          OR: [
+            {
+              uploadedAt: null,
+              createdAt: { lt: new Date(Date.now() - ABANDONED_AFTER) },
+            },
+            {
+              type: PhotoType.SERVICE_BILL,
+              serviceRecordId: null,
+              createdAt: { lt: new Date(Date.now() - UNSAVED_BILL_AFTER) },
+            },
+          ],
         },
       });
 

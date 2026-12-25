@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ItemPhoto } from '../generated/prisma/client.js';
-import type { PhotoType } from '../generated/prisma/enums.js';
+import { PhotoType } from '../generated/prisma/enums.js';
 import { ItemsService } from '../items/items.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FileCleanupService } from '../storage/file-cleanup.service.js';
@@ -57,7 +57,12 @@ export class PhotosService {
   async findAll(userId: string, itemId: string): Promise<SerializedPhoto[]> {
     await this.itemsService.getVisibleItem(userId, itemId);
     const photos = await this.prisma.itemPhoto.findMany({
-      where: { itemId, uploadedAt: { not: null } },
+      where: {
+        itemId,
+        uploadedAt: { not: null },
+        // Bills show in the service history.
+        type: { not: PhotoType.SERVICE_BILL },
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
     });
     return Promise.all(photos.map((photo) => this.serialize(photo)));
@@ -69,10 +74,20 @@ export class PhotosService {
     { type, size }: CreatePhotoDto,
   ): Promise<NewPhoto> {
     await this.itemsService.getVisibleItem(userId, itemId);
-    const count = await this.prisma.itemPhoto.count({ where: { itemId } });
+    const isBill = type === PhotoType.SERVICE_BILL;
+    // A long service history must not use up the places for other photos.
+    const count = await this.prisma.itemPhoto.count({
+      where: {
+        itemId,
+        serviceRecordId: null,
+        type: isBill ? type : { not: PhotoType.SERVICE_BILL },
+      },
+    });
     if (count >= MAX_PHOTOS_PER_ITEM) {
       throw new ConflictException(
-        `An item can have ${MAX_PHOTOS_PER_ITEM} photos. Delete one first.`,
+        isBill
+          ? 'Too many bill photos were added without saving. Try again tomorrow.'
+          : `An item can have ${MAX_PHOTOS_PER_ITEM} photos. Delete one first.`,
       );
     }
 
@@ -151,7 +166,7 @@ export class PhotosService {
     return photo;
   }
 
-  private async serialize(photo: ItemPhoto): Promise<SerializedPhoto> {
+  async serialize(photo: ItemPhoto): Promise<SerializedPhoto> {
     return {
       id: photo.id,
       type: photo.type,

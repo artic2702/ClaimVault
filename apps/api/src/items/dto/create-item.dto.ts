@@ -9,23 +9,15 @@ import {
   IsUUID,
   Matches,
   MaxLength,
-  ValidateBy,
   ValidateIf,
 } from 'class-validator';
-import { todayInIndia } from '../../common/dates.js';
-import { trimOptionalToNull, trimString } from '../../common/transforms.js';
+import {
+  moneyToString,
+  trimOptionalToNull,
+  trimString,
+} from '../../common/transforms.js';
+import { IsMoney, IsNotFutureDate } from '../../common/validators.js';
 import { ItemCategory } from '../../generated/prisma/enums.js';
-
-function IsNotFutureDate(): PropertyDecorator {
-  return ValidateBy({
-    name: 'isNotFutureDate',
-    validator: {
-      // ISO dates sort correctly as plain text.
-      validate: (value) => typeof value === 'string' && value <= todayInIndia(),
-      defaultMessage: () => 'purchaseDate cannot be in the future',
-    },
-  });
-}
 
 export class CreateItemDto {
   @IsUUID()
@@ -53,16 +45,8 @@ export class CreateItemDto {
   category: ItemCategory;
 
   @IsOptional()
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'number' && Number.isFinite(value)
-      ? String(value)
-      : trimOptionalToNull({ value }),
-  )
-  @IsString({ message: 'price must be a number or decimal string' })
-  @Matches(/^\d{1,10}(\.\d{1,2})?$/, {
-    message:
-      'price must be a non-negative amount with up to 10 whole digits and 2 decimal places (e.g. "45999.50")',
-  })
+  @Transform(moneyToString)
+  @IsMoney()
   price?: string | null;
 
   // Not IsOptional: that would also let null through to a NOT NULL column.

@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { Icon, IconButton } from '@/components/ui';
-import { PHOTO_TYPES, type ItemPhoto } from '@/lib/validations/photo';
+import { photoLabel, type ItemPhoto } from '@/lib/validations/photo';
 
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.5;
@@ -44,7 +44,7 @@ export function PhotoViewer({
   const previousZoom = useRef(1);
   const [zoom, setZoom] = useState(1);
   const [ratio, setRatio] = useState(1);
-  const label = PHOTO_TYPES[photo.type];
+  const label = photoLabel(photo.type);
 
   // The browser's own dialog keeps focus inside and closes on Escape. It gives
   // focus back only if it closes before React removes it, so not useEffect.

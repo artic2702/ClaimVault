@@ -11,9 +11,15 @@ import {
 import { useUploadPhoto } from '@/hooks/usePhotos';
 import { ApiError, errorText } from '@/lib/api';
 import { UnreadablePhotoError } from '@/lib/photo-file';
-import { PHOTO_TYPES, type PhotoType } from '@/lib/validations/photo';
+import {
+  PHOTO_TYPES,
+  photoLabel,
+  type GalleryPhotoType,
+  type ItemPhoto,
+  type PhotoType,
+} from '@/lib/validations/photo';
 
-const TYPES = Object.keys(PHOTO_TYPES) as PhotoType[];
+const TYPES = Object.keys(PHOTO_TYPES) as GalleryPhotoType[];
 
 function uploadErrorText(error: Error): string {
   if (error instanceof UnreadablePhotoError) {
@@ -28,13 +34,16 @@ function uploadErrorText(error: Error): string {
 export function AddPhotoSheet({
   itemId,
   initialType,
+  onUploaded,
   onClose,
 }: {
   itemId: string;
   initialType: PhotoType;
+  /** Takes the photo instead of the sheet saying that it is saved. */
+  onUploaded?: (photo: ItemPhoto) => void;
   onClose: () => void;
 }) {
-  const [type, setType] = useState(initialType);
+  const [type, setType] = useState<PhotoType>(initialType);
   const [percent, setPercent] = useState(0);
   const upload = useUploadPhoto(itemId);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -50,12 +59,10 @@ export function AddPhotoSheet({
     abortRef.current = controller;
     lastFileRef.current = file;
     setPercent(0);
-    upload.mutate({
-      type,
-      file,
-      onProgress: setPercent,
-      signal: controller.signal,
-    });
+    upload.mutate(
+      { type, file, onProgress: setPercent, signal: controller.signal },
+      { onSuccess: onUploaded },
+    );
   };
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -68,7 +75,7 @@ export function AddPhotoSheet({
     upload.reset();
   };
 
-  const label = PHOTO_TYPES[type];
+  const label = photoLabel(type);
   return (
     <BottomSheet
       open
@@ -107,14 +114,16 @@ export function AddPhotoSheet({
                 {uploadErrorText(upload.error)}
               </Banner>
             )}
-            <ChoiceGroup
-              label="What is it?"
-              options={Object.values(PHOTO_TYPES)}
-              value={[label]}
-              onValueChange={([chosen]) =>
-                setType(TYPES.find((key) => PHOTO_TYPES[key] === chosen)!)
-              }
-            />
+            {type !== 'SERVICE_BILL' && (
+              <ChoiceGroup
+                label="What is it?"
+                options={Object.values(PHOTO_TYPES)}
+                value={[label]}
+                onValueChange={([chosen]) =>
+                  setType(TYPES.find((key) => PHOTO_TYPES[key] === chosen)!)
+                }
+              />
+            )}
             <Button
               block
               icon="camera"

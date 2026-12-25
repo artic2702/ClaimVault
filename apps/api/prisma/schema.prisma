@@ -30,6 +30,8 @@ enum PhotoType {
   WARRANTY_CARD
   PRODUCT
   OTHER
+  /// Belongs to a service record, and shows there instead of with the photos.
+  SERVICE_BILL
 
   @@map("photo_type")
 }
@@ -39,6 +41,14 @@ enum WarrantyType {
   EXTENDED
 
   @@map("warranty_type")
+}
+
+enum ServiceType {
+  REPAIR
+  SERVICE
+  CLAIM
+
+  @@map("service_type")
 }
 
 enum VaultRole {
@@ -61,20 +71,21 @@ enum ReminderEmail {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  passwordHash  String         @map("password_hash")
+  id            String          @id @default(uuid())
+  email         String          @unique
+  passwordHash  String          @map("password_hash")
   name          String
-  remindByEmail Boolean        @default(true) @map("remind_by_email")
+  remindByEmail Boolean         @default(true) @map("remind_by_email")
   /// How many days before a warranty ends. Any of 30, 7 and 1; empty means never.
-  reminderDays  Int[]          @default([30, 7, 1]) @map("reminder_days")
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
+  reminderDays  Int[]           @default([30, 7, 1]) @map("reminder_days")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
   refreshTokens RefreshToken[]
   personalVault Vault?
   memberships   VaultMember[]
   itemsAdded    Item[]
   photosAdded   ItemPhoto[]
+  servicesAdded ServiceRecord[]
   reminders     ReminderLog[]
 
   @@map("users")
@@ -153,11 +164,12 @@ model Item {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  vault      Vault       @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  createdBy  User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  vault      Vault           @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  createdBy  User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   photos     ItemPhoto[]
   warranties Warranty[]
   reminders  ReminderLog[]
+  services   ServiceRecord[]
 
   @@index([vaultId, createdAt])
   @@index([vaultId, warrantyEnd])
@@ -184,6 +196,29 @@ model Warranty {
 
   @@unique([itemId, type])
   @@map("warranties")
+}
+
+/// A repair, service or warranty claim of an item.
+model ServiceRecord {
+  id          String      @id @default(uuid())
+  itemId      String      @map("item_id")
+  createdById String?     @map("created_by_id")
+  type        ServiceType
+  date        DateTime    @db.Date
+  /// What was done.
+  description String
+  /// In the item's currency. Null when there was no charge.
+  cost        Decimal?    @db.Decimal(12, 2)
+  centre      String?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  item      Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  createdBy User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  bill      ItemPhoto?
+
+  @@index([itemId, date])
+  @@map("service_records")
 }
 
 /// One reminder for one person. The row is written before any email is sent, and
@@ -213,19 +248,22 @@ model ReminderLog {
 
 /// A photo of an item. The file itself is in S3, under storageKey.
 model ItemPhoto {
-  id           String    @id @default(uuid())
-  itemId       String    @map("item_id")
-  uploadedById String?   @map("uploaded_by_id")
-  type         PhotoType
-  storageKey   String    @unique @map("storage_key")
+  id              String    @id @default(uuid())
+  itemId          String    @map("item_id")
+  uploadedById    String?   @map("uploaded_by_id")
+  type            PhotoType
+  /// Only for a SERVICE_BILL. Null until its record is saved.
+  serviceRecordId String?   @unique @map("service_record_id")
+  storageKey      String    @unique @map("storage_key")
   /// In bytes. The upload link only accepts a file of exactly this size.
-  size         Int
+  size            Int
   /// Null until the file has arrived in S3 and passed its checks.
-  uploadedAt   DateTime? @map("uploaded_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  uploadedAt      DateTime? @map("uploaded_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
-  item       Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  item          Item           @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  uploadedBy    User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  serviceRecord ServiceRecord? @relation(fields: [serviceRecordId], references: [id], onDelete: Cascade)
 
   @@index([itemId, createdAt])
   @@map("item_photos")
