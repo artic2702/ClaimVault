@@ -12,6 +12,8 @@ export const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   /** Only for S3-compatible services other than AWS. */
   S3_ENDPOINT: z.url().optional(),
+  /** The service that reads bills, in services/ocr. Not public. */
+  OCR_URL: z.url().default('http://localhost:8000'),
   /** Where the web app runs: allowed to call the API, and linked in emails. */
   WEB_URL: z.url().default('http://localhost:3000'),
   /** Without it, reminders show in the app but no email is sent. */
