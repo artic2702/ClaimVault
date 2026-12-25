@@ -27,7 +27,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /**
  * Finds the reminders that are due and emails them. PostgreSQL knows what was
  * sent, and Redis only holds the work still to do. So losing Redis loses
- * nothing: the next scan queues every waiting email again.
+ * nothing: starting the API plans the daily scan again, and the scan queues
+ * every email that is still waiting.
  */
 @Injectable()
 export class ReminderSenderService implements OnApplicationBootstrap {
@@ -38,7 +39,11 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
     private readonly config: ConfigService<Env, true>,
-  ) {}
+  ) {
+    // Without a listener, BullMQ prints every failed connection in full. The
+    // worker already logs the same problem in one line.
+    this.queue.on('error', () => {});
+  }
 
   /** Not awaited, so the API also starts while Redis is down. */
   onApplicationBootstrap(): void {
