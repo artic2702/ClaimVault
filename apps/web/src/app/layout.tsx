@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "@/components/QueryProvider";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -17,6 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ClaimVault",
   description: "Keep your household's purchases, bills and warranties in one place",
+  appleWebApp: { title: "ClaimVault" },
 };
 
 export const viewport: Viewport = {
@@ -36,7 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          {children}
+          <ServiceWorker />
+        </QueryProvider>
       </body>
     </html>
   );

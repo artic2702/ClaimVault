@@ -3,6 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useEffect, type ReactNode } from 'react';
 import { LoadError } from '@/components/LoadError';
+import {
+  OfflineBanner,
+  OfflineGuard,
+  OfflineSaver,
+} from '@/components/OfflineGuard';
 import { ToastProvider } from '@/components/ToastProvider';
 import { BottomNav, SideNav, Skeleton, type NavId } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -60,11 +65,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <div className="cv-app">
       <ToastProvider>
-        <div className="cv-shell">
+        <OfflineGuard>
+          <Suspense>
+            <OfflineSaver />
+          </Suspense>
           <Suspense fallback={<SideNav />}>
             <CurrentSideNav />
           </Suspense>
           <main>
+            <OfflineBanner />
             {isError ? (
               <div className="cv-page">
                 <LoadError
@@ -81,7 +90,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <Suspense>
             <CurrentBottomNav />
           </Suspense>
-        </div>
+        </OfflineGuard>
       </ToastProvider>
     </div>
   );

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A new version makes the service worker drop the pages it saved.
+  env: { APP_VERSION: Date.now().toString(36) },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

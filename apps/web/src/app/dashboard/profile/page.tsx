@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { AppearanceRow } from '@/components/AppearanceRow';
+import { InstallRow } from '@/components/InstallRow';
 import { Button, Card, ListRow } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLogout } from '@/hooks/useLogout';
@@ -58,6 +59,7 @@ export default function ProfilePage() {
           onClick={() => router.push('/dashboard/alerts/settings')}
         />
         <AppearanceRow />
+        <InstallRow />
       </Card>
       <Button
         variant="secondary"
