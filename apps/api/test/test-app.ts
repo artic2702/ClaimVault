@@ -6,9 +6,11 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { EmailService } from '../src/email/email.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { StorageService } from '../src/storage/storage.service.js';
 import { UsersService } from '../src/users/users.service.js';
+import { FakeEmail } from './fake-email.js';
 import { FakeStorage } from './fake-storage.js';
 
 export interface TestUser {
@@ -23,15 +25,19 @@ export interface TestContext {
   app: INestApplication<App>;
   prisma: PrismaService;
   storage: FakeStorage;
+  email: FakeEmail;
   createUser(name: string): Promise<TestUser>;
   reset(): Promise<void>;
 }
 
 export async function createTestApp(): Promise<TestContext> {
   const storage = new FakeStorage();
+  const email = new FakeEmail();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(StorageService)
     .useValue(storage)
+    .overrideProvider(EmailService)
+    .useValue(email)
     // Rate limits would otherwise fail tests that send many quick requests.
     .overrideProvider(ThrottlerStorage)
     .useValue({
@@ -60,6 +66,7 @@ export async function createTestApp(): Promise<TestContext> {
     app,
     prisma,
     storage,
+    email,
     async createUser(userName) {
       const user = await app.get(UsersService).create({
         email: `${userName.toLowerCase()}@example.com`,
@@ -87,6 +94,7 @@ export async function createTestApp(): Promise<TestContext> {
       await prisma.user.deleteMany();
       await prisma.deletedFile.deleteMany();
       storage.reset();
+      email.reset();
     },
   };
 }

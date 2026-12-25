@@ -5,12 +5,15 @@ import { AppearanceRow } from '@/components/AppearanceRow';
 import { Button, Card, ListRow } from '@/components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLogout } from '@/hooks/useLogout';
+import { useReminderSettings } from '@/hooks/useReminders';
 import { useVaults } from '@/hooks/useVaults';
+import { describeDays } from '@/lib/validations/reminder';
 
 export default function ProfilePage() {
   const { user } = useCurrentUser();
   const router = useRouter();
   const { data: vaults } = useVaults();
+  const { data: reminders } = useReminderSettings();
   const logout = useLogout();
 
   return (
@@ -48,6 +51,12 @@ export default function ProfilePage() {
         </Card>
       )}
       <Card title="App" flush>
+        <ListRow
+          icon="bell"
+          title="Notifications"
+          detail={reminders && describeDays(reminders.reminderDays)}
+          onClick={() => router.push('/dashboard/alerts/settings')}
+        />
         <AppearanceRow />
       </Card>
       <Button

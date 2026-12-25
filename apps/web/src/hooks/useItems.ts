@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { REMINDERS_KEY } from '@/hooks/useReminders';
 import { apiFetch } from '@/lib/api';
 import type { WarrantyStatus } from '@/components/ui';
 import type {
@@ -107,6 +108,8 @@ function useRefreshLists() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: ['items', 'list'] });
     void queryClient.invalidateQueries({ queryKey: ['items', 'brands'] });
+    // They name items and follow warranty dates.
+    void queryClient.invalidateQueries({ queryKey: REMINDERS_KEY });
   };
 }
 

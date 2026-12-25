@@ -1,0 +1,15 @@
+meta {
+  name: List Reminders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reminders
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body.sent?.length) bru.setVar("reminderId", res.body.sent[0].id);
+}

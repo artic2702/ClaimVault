@@ -425,3 +425,43 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - An item can't have a third cover, such as insurance.
 - Nothing notifies the user yet. That is Phase 7.
 - Not tested on a real phone.
+
+---
+## Phase 7: Warranty Reminders
+
+### What Was Built
+- A scan every day at 9:00 India time that finds warranties ending in 30, 7 or 1 day, and emails every member of the vault.
+- Alerts page: reminders already sent, those coming up, and a count of unread ones on the tab.
+- Notification settings per person: email on or off, and which days.
+
+### Files and Modules Added
+- **`apps/api/src/reminders`**: `ReminderSenderService` (scan and send), `RemindersProcessor` (BullMQ worker), `RemindersService`, the email template and `GET /reminders`, `POST /reminders/:id/read`, `POST /reminders/read-all`, `GET` and `PATCH /reminders/settings`.
+- **`apps/api/src/email`**: `EmailService`, the only code that knows about Resend.
+- **Migration `add_reminders`**: `reminder_logs`, `users.remind_by_email`, `users.reminder_days`.
+- **`apps/web`**: the Alerts and Notifications pages and `useReminders`.
+- **New settings**: `RESEND_API_KEY`, `EMAIL_FROM` and `WEB_URL`, which replaces the fixed CORS address.
+
+### Decisions & Why
+- **A row is written before the email is sent**, with a unique key of user, item, end date and days before. Scanning twice changes nothing, and a renewed warranty gets new reminders.
+- **PostgreSQL holds the truth, Redis only the work.** Every scan queues all rows that are still pending, so losing Redis loses no reminder.
+- **At least once, plus an idempotency key.** An email and a database write can't share a transaction. Resend ignores a repeat with the same key for 24 hours.
+- **The job holds only an id.** The worker checks again that the reminder is still wanted and still true.
+- **Up to two days late is allowed**, so a day of downtime doesn't lose a reminder. The email shows the real days left.
+- **`fetch` instead of the Resend SDK:** it is one request.
+- **Every member of a family vault is reminded**, each by their own settings.
+
+### Problems & Fixes
+- **A retry on the next day has other text ("6 days left")**, and Resend answers 409 for the same key. It means the first email went out, so it counts as sent.
+- **Without Redis the log filled up:** BullMQ prints each failed connection in full when nobody listens. The worker now logs one line instead.
+- **Tests could have shared the development queue.** They now use Redis database 1.
+
+### Test Results
+- API: 154 e2e tests pass, 39 of them new: parallel scans, retries, lost Redis data, refused addresses, renewed warranties, and members who left. Unit tests cover the email text, HTML escaping and Resend's answers.
+- Browser (Edge): the new alerts and settings flow passes, and so do the item, vault and warranty flows. The API also starts and answers without Redis.
+- Typecheck, lint and production build pass.
+
+### Open Issues
+- No real email has been sent yet: that needs a Resend API key.
+- Phone notifications are in the design but need the installable app (Phase 10).
+- One email per item, always at 9:00 India time. No one-click unsubscribe, and no check that an email arrived.
+- If Redis is wiped, the daily scan is planned again only when the API restarts.

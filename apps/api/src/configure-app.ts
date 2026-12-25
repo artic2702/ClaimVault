@@ -1,4 +1,5 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 
 /** HTTP setup shared by main.ts and the e2e tests, so tests run the real app. */
@@ -13,7 +14,8 @@ export function configureApp(app: INestApplication): void {
     }),
   );
   app.enableCors({
-    origin: 'http://localhost:3000',
+    origin: new URL(app.get(ConfigService).getOrThrow<string>('WEB_URL'))
+      .origin,
     credentials: true,
   });
 }

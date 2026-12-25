@@ -1,13 +1,14 @@
 # ClaimVault
 
-ClaimVault is a full-stack warranty and purchase tracker built for households in India. Users store purchase details and receipt photos, track standard and extended warranties, and receive 30-day and 7-day expiry reminders.
+ClaimVault is a full-stack warranty and purchase tracker built for households in India. Users store purchase details and receipt photos, track standard and extended warranties, and get reminders by email 30, 7 and 1 day before one ends.
 
 ## Tech Stack
 
 - **Frontend (`apps/web`):** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 *(TanStack Query, React Hook Form + Zod coming in Phase 2+)*
 - **Backend (`apps/api`):** NestJS 12 (ESM + TypeScript), separate REST API
 - **Database:** PostgreSQL 16 + Prisma 7 (`@prisma/adapter-pg`)
-- **Cache / Queue:** Redis 7 + `ioredis` *(BullMQ coming in later phases)*
+- **Queue:** BullMQ on Redis 7, for the daily reminder scan and its emails
+- **Email:** Resend
 - **Photo storage:** private AWS S3 bucket with presigned URLs
 - **Local Infrastructure:** Docker Compose (PostgreSQL 16 + Redis 7)
 
@@ -56,6 +57,8 @@ Photos need an S3 bucket. Fill in the `S3_` values in `apps/api/.env`:
 
 - **IAM user:** allow only `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on `arn:aws:s3:::YOUR-BUCKET/items/*`, then create an access key.
 
+Reminder emails are optional. Without a key, reminders only show on the Alerts page. To send them, create a [Resend](https://resend.com) API key with sending access and set `RESEND_API_KEY` in `apps/api/.env`. Until you verify your own domain and set `EMAIL_FROM`, Resend only delivers to the address you signed up with.
+
 ### 2. Start PostgreSQL 16 & Redis 7
 
 ```powershell
@@ -96,4 +99,4 @@ npm test
 npm run test:e2e
 ```
 
-The e2e tests create and use their own `claimvault_test` database and a fake S3.
+The e2e tests create and use their own `claimvault_test` database, with a fake S3 and a fake email service.
