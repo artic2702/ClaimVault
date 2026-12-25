@@ -461,7 +461,7 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Typecheck, lint and production build pass.
 
 ### Open Issues
-- No real email has been sent yet: that needs a Resend API key.
+- Real sending through Resend was checked on 25 Dec 2026 with its test sender. Without a verified domain, only the Resend account's own address can receive reminders.
 - Phone notifications are in the design but need the installable app (Phase 10).
 - One email per item, always at 9:00 India time. No one-click unsubscribe, and no check that an email arrived.
 - If Redis is wiped, the daily scan is planned again only when the API restarts.
