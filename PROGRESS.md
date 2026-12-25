@@ -589,7 +589,7 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Not tested on a real phone, in Safari, or with real Indian paper bills.
 
 ---
-## Phase 11: Free Hosting (prepared, not online yet)
+## Phase 11: Free Hosting
 
 ### What Was Built
 - **`render.yaml`**: creates the API and Redis on Render's free plan and runs the migrations at the end of each build.
@@ -602,7 +602,8 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 
 ### Tested
 - 219 API e2e tests, 4 of them new. The build and start commands in Linux containers with 512 MB and 0.1 CPU, and the web app in a browser on top of that.
+- The live site (https://claim-vault-iota.vercel.app) in a browser: sign-up, items, offline reading, photo upload, scanning a bill, and the sign-in limit with faked addresses.
 
 ### Open Issues
-- Not tried on Vercel, Render and Neon themselves.
+- Not tested on a real phone, and the daily call of `/wake` by Vercel has not been seen yet.
 - The first visit after a quiet time can take about a minute.
