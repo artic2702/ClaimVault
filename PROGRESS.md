@@ -465,3 +465,36 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Phone notifications are in the design but need the installable app (Phase 10).
 - One email per item, always at 9:00 India time. No one-click unsubscribe, and no check that an email arrived.
 - If Redis is wiped, the daily scan is planned again only when the API restarts.
+
+---
+## Phase 8: Service History
+
+### What Was Built
+- A history of repairs, services and claims for each item: date, what was done, cost, service centre and a bill photo.
+- Adding, editing and deleting records, with the same vault permissions as items.
+
+### Files and Modules Added
+- **`apps/api/src/services`**: `GET` and `POST /items/:itemId/services`, `PUT` and `DELETE .../:id`.
+- **`apps/api/src/common`**: `validators.ts` (money, not in the future) and `moneyToString`, moved out of the item DTO.
+- **Migration `add_service_records`**: `service_records`, `item_photos.service_record_id` and the photo type `SERVICE_BILL`.
+- **`apps/web`**: `ServiceHistoryCard`, `ServiceForm`, `useServices` and the two form pages.
+
+### Decisions & Why
+- **The bill is uploaded before the record is saved**, so an upload error shows while the form is still open. Saving links the two in one transaction.
+- **The link is a conditional update.** The photo must belong to the item, be a finished bill and be free. Otherwise nothing is saved.
+- **A bill that was never saved is deleted after 24 hours** by the existing hourly cleanup.
+- **Bills reuse `item_photos`**, but stay out of the photo tabs and the limit of 20 photos.
+- **Removing or replacing a saved bill needs delete permission**, because otherwise an edit could get around it.
+
+### Problems & Fixes
+- **On phones the design puts the history after the details**, while on wide screens it is in the left column. CSS order solves it without rendering it twice.
+
+### Test Results
+- API: 188 e2e tests pass, 34 of them new: permissions, bills of other items, two saves at once, cleanup and files removed from storage. The 22 unit tests pass too.
+- Browser (Edge) with the real bucket: 26 checks for service history, and the photo (31) and warranty (27) flows again.
+- Typecheck, lint and production build pass.
+
+### Open Issues
+- One bill photo per record, and no paging.
+- A claim isn't checked against the warranty dates.
+- If two people edit the same record, the last save wins.
