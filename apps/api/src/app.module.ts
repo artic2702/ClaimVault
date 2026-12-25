@@ -10,6 +10,7 @@ import { HealthModule } from './health/health.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PhotosModule } from './photos/photos.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
 import { ServicesModule } from './services/services.module.js';
@@ -39,6 +40,7 @@ import { VaultsModule } from './vaults/vaults.module.js';
     VaultsModule,
     ItemsModule,
     PhotosModule,
+    ReceiptsModule,
     WarrantiesModule,
     ServicesModule,
     RemindersModule,

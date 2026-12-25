@@ -9,7 +9,7 @@ export class UnreadablePhotoError extends Error {}
  * Makes a smaller JPEG copy of a photo. Uploads are faster on mobile data, and
  * the copy leaves out hidden details such as where the photo was taken.
  */
-export async function toJpeg(file: File, isProduct: boolean): Promise<Blob> {
+export async function toJpeg(file: Blob, isProduct: boolean): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();

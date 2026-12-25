@@ -10,7 +10,8 @@ ClaimVault is a full-stack warranty and purchase tracker built for households in
 - **Queue:** BullMQ on Redis 7, for the daily reminder scan and its emails
 - **Email:** Resend
 - **Photo storage:** private AWS S3 bucket with presigned URLs
-- **Local Infrastructure:** Docker Compose (PostgreSQL 16 + Redis 7)
+- **Receipt reading (`services/ocr`):** Python 3.12, FastAPI, OpenCV and PaddleOCR
+- **Local Infrastructure:** Docker Compose (PostgreSQL 16, Redis 7 and the OCR service)
 
 ## Repository Structure
 
@@ -20,7 +21,7 @@ ClaimVault/
     api/          # NestJS REST API (http://localhost:4000/api)
     web/          # Next.js UI-only frontend (http://localhost:3000)
   services/
-    ocr/          # Python FastAPI + OpenCV + PaddleOCR (later phase)
+    ocr/          # Reads bills: Python FastAPI + OpenCV + PaddleOCR (http://localhost:8000)
   docker-compose.yml
   PROGRESS.md
 ```
@@ -59,7 +60,7 @@ Photos need an S3 bucket. Fill in the `S3_` values in `apps/api/.env`:
 
 Reminder emails are optional. Without a key, reminders only show on the Alerts page. To send them, create a [Resend](https://resend.com) API key with sending access and set `RESEND_API_KEY` in `apps/api/.env`. Until you verify your own domain and set `EMAIL_FROM`, Resend only delivers to the address you signed up with.
 
-### 2. Start PostgreSQL 16 & Redis 7
+### 2. Start PostgreSQL, Redis and the OCR service
 
 ```powershell
 docker compose up -d
@@ -99,4 +100,12 @@ npm test
 npm run test:e2e
 ```
 
-The e2e tests create and use their own `claimvault_test` database, with a fake S3 and a fake email service.
+The e2e tests create and use their own `claimvault_test` database, with a fake S3, a fake email service and a stand-in for the OCR service.
+
+The OCR service has its own tests. They need Python 3.12, and the first run downloads the models. From `services/ocr`:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```

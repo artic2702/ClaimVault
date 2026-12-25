@@ -60,7 +60,9 @@ export async function apiFetch<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has('Content-Type')) {
+  // For a form with a file, the browser sets its own type.
+  const isForm = options.body instanceof FormData;
+  if (options.body && !isForm && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 

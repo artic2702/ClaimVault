@@ -8,3 +8,6 @@ process.env.DATABASE_URL = testDatabaseUrl();
 const redisUrl = new URL(process.env.REDIS_URL!);
 redisUrl.pathname = '/1';
 process.env.REDIS_URL = redisUrl.toString();
+
+// The receipt tests run a stand-in here, never the real OCR service.
+process.env.OCR_URL = 'http://127.0.0.1:48123';

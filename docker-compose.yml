@@ -19,5 +19,13 @@ services:
     ports:
       - "6379:6379"
 
+  # Reads bills. It has no sign-in, so only this computer can reach it.
+  ocr:
+    build: ./services/ocr
+    container_name: claimvault-ocr
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+
 volumes:
   postgres_data:

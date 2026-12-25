@@ -498,3 +498,36 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - One bill photo per record, and no paging.
 - A claim isn't checked against the warranty dates.
 - If two people edit the same record, the last save wins.
+
+## Phase 9: Receipt Scanning (OCR)
+
+### What Was Built
+- Scan receipt on the add form: a camera that takes the photo by itself, or a photo from the gallery. The form is then filled in, and the photo becomes the item's receipt.
+- Details that were hard to read are marked and come first. The user confirms or changes them.
+
+### Files and Modules Added
+- **`services/ocr`**: a private Python service (FastAPI, OpenCV, PaddleOCR) with `POST /read` and `GET /health`, started by Docker Compose.
+- **`apps/api/src/receipts`**: `POST /receipts/scan`, with sign-in, a limit of 10 a minute and 8 MB, and a timeout. New setting `OCR_URL`.
+- **`apps/web`**: `ReceiptScanner`, `useBillCamera`, `lib/receipt.ts`, and the filled and "please check" states in `ItemForm`.
+
+### Decisions & Why
+- **A separate service:** reading takes seconds of processor time and about 550 MB of memory. It must not slow down or crash the API.
+- **Rules instead of a language model** to find the details: they never invent a value, they can be tested, and bills stay on our own machine.
+- **Each field says whether it is sure.** A wrong date that looks right would give a wrong warranty reminder.
+- **Scanning saves nothing.** The photo waits in the browser until the item exists, so there is nothing to clean up.
+
+### Problems & Fixes
+- The English-only model read ₹38,990 as 738,990 with 98% confidence. The general model knows the rupee sign. Prices with commas in the wrong place are also marked as unsure.
+- PaddlePaddle 3.3 crashes with its oneDNN speed-up on this processor, so it is off.
+- The corners and the button of the camera were invisible because of a colour name that doesn't exist in the app. Found in a screenshot, now covered by a check.
+
+### Test Results
+- OCR service: 52 tests pass, with real readings of ten badly photographed sample bills.
+- API: 199 e2e tests pass, 11 of them new, and the 22 unit tests.
+- Browser (Edge, fake camera, real OCR service and bucket): the scan flows pass, with accessibility checks. The item (25), photo (31) and service history (26) flows pass again.
+- Typecheck, lint and production build pass.
+
+### Open Issues
+- Tested with drawn bills only, not with paper ones, and not on a real phone. The camera light is untested.
+- One item per bill, and no Hindi or handwriting.
+- The OCR service must stay on a private network in production.
