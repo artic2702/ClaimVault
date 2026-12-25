@@ -2,7 +2,10 @@ import { API_BASE_URL } from '@/lib/api';
 
 export function registerServiceWorker(): Promise<ServiceWorkerRegistration> {
   const settings = new URLSearchParams({ v: process.env.APP_VERSION ?? '' });
-  if (process.env.NODE_ENV === 'production') settings.set('api', API_BASE_URL);
+  if (process.env.NODE_ENV === 'production') {
+    // In full, as the service worker compares it with whole addresses.
+    settings.set('api', new URL(API_BASE_URL, window.location.href).href);
+  }
   return navigator.serviceWorker.register(`/sw.js?${settings}`);
 }
 
