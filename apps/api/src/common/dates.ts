@@ -18,3 +18,13 @@ export function toIsoDate(dbDate: Date): string {
 export function addDays(dbDate: Date, days: number): Date {
   return new Date(dbDate.getTime() + days * 24 * 60 * 60 * 1000);
 }
+
+/** "2027-01-05" to "05 Jan 2027", as the web app shows dates. */
+export function formatDate(isoDate: string): string {
+  const [year, , day] = isoDate.split('-');
+  const month = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(toDbDate(isoDate));
+  return `${day} ${month} ${year}`;
+}

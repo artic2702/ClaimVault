@@ -48,11 +48,26 @@ enum VaultRole {
   @@map("vault_role")
 }
 
+enum ReminderEmail {
+  /// Waiting to be sent, or waiting to be tried again.
+  PENDING
+  SENT
+  /// Not wanted, or no longer true when its turn came.
+  SKIPPED
+  /// The email service refused it for good, such as for a wrong address.
+  FAILED
+
+  @@map("reminder_email")
+}
+
 model User {
   id            String         @id @default(uuid())
   email         String         @unique
   passwordHash  String         @map("password_hash")
   name          String
+  remindByEmail Boolean        @default(true) @map("remind_by_email")
+  /// How many days before a warranty ends. Any of 30, 7 and 1; empty means never.
+  reminderDays  Int[]          @default([30, 7, 1]) @map("reminder_days")
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
   refreshTokens RefreshToken[]
@@ -60,6 +75,7 @@ model User {
   memberships   VaultMember[]
   itemsAdded    Item[]
   photosAdded   ItemPhoto[]
+  reminders     ReminderLog[]
 
   @@map("users")
 }
@@ -141,9 +157,11 @@ model Item {
   createdBy  User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
   photos     ItemPhoto[]
   warranties Warranty[]
+  reminders  ReminderLog[]
 
   @@index([vaultId, createdAt])
   @@index([vaultId, warrantyEnd])
+  @@index([warrantyEnd])
   @@map("items")
 }
 
@@ -166,6 +184,31 @@ model Warranty {
 
   @@unique([itemId, type])
   @@map("warranties")
+}
+
+/// One reminder for one person. The row is written before any email is sent, and
+/// the unique key is what stops the same reminder from going out twice.
+model ReminderLog {
+  id          String        @id @default(uuid())
+  userId      String        @map("user_id")
+  itemId      String        @map("item_id")
+  /// The end date it was about. A renewed warranty has a new date, so it gets
+  /// new reminders.
+  warrantyEnd DateTime      @map("warranty_end") @db.Date
+  /// 30, 7 or 1.
+  daysBefore  Int           @map("days_before")
+  email       ReminderEmail
+  emailedAt   DateTime?     @map("emailed_at")
+  readAt      DateTime?     @map("read_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId, warrantyEnd, daysBefore])
+  @@index([userId, createdAt])
+  @@index([itemId])
+  @@map("reminder_logs")
 }
 
 /// A photo of an item. The file itself is in S3, under storageKey.
