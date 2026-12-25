@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { BarcodeScanner, type FoundCode } from '@/components/BarcodeScanner';
 import { BlobImage } from '@/components/BlobImage';
 import { ReceiptScanner, type Scan } from '@/components/ReceiptScanner';
 import { useToast } from '@/components/ToastProvider';
@@ -66,7 +67,7 @@ export function ItemForm({ item }: { item?: Item }) {
     handleSubmit,
     setValue,
     getValues,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitted },
   } = useForm<ItemFormValues>({
     resolver: zodResolver(itemFormSchema),
     defaultValues: toFormValues(item),
@@ -80,6 +81,7 @@ export function ItemForm({ item }: { item?: Item }) {
 
   const attach = useAttachBill();
   const [isScanning, setIsScanning] = useState(false);
+  const [isReadingCode, setIsReadingCode] = useState(false);
   const [scan, setScan] = useState<Scan>();
   /** Fields that still have the value from the bill: "check" was unclear. */
   const [marks, setMarks] = useState<
@@ -128,6 +130,16 @@ export function ItemForm({ item }: { item?: Item }) {
         ? `Please check this ${nameOf(field)}`
         : undefined,
   });
+
+  const onCode = ({ kind, value }: FoundCode) => {
+    setIsReadingCode(false);
+    const category = getValues('category');
+    const isPhone = kind === 'imei' && (!category || category === 'PHONE');
+    const options = { shouldDirty: true, shouldValidate: isSubmitted };
+    if (isPhone) setValue('category', 'PHONE', options);
+    setValue(isPhone ? 'extra' : 'serialNumber', value, options);
+    toast(isPhone ? 'IMEI number added' : 'Serial number added');
+  };
 
   const openItem = (saved: Item) => {
     toast('Item saved');
@@ -330,6 +342,14 @@ export function ItemForm({ item }: { item?: Item }) {
               >
                 Scan receipt
               </Button>
+              <Button
+                block
+                variant="secondary"
+                icon="scan-barcode"
+                onClick={() => setIsReadingCode(true)}
+              >
+                Scan barcode
+              </Button>
             </div>
             <h2>Or type the details</h2>
           </>
@@ -408,6 +428,12 @@ export function ItemForm({ item }: { item?: Item }) {
         </div>
       </form>
       {guard.dialog}
+      {isReadingCode && (
+        <BarcodeScanner
+          onClose={() => setIsReadingCode(false)}
+          onFound={onCode}
+        />
+      )}
       {isScanning && (
         <ReceiptScanner onClose={() => setIsScanning(false)} onScan={onScan} />
       )}

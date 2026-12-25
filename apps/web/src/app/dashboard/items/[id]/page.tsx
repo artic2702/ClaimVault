@@ -86,6 +86,7 @@ function ItemDetail({ item }: { item: Item }) {
       <Button
         variant="secondary"
         icon="trash-2"
+        data-needs-connection=""
         block={block}
         className={block ? 'cv-phone-only' : undefined}
         busyText={deleteItem.isPending ? 'Deleting…' : undefined}

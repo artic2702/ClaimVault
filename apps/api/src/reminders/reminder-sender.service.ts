@@ -9,16 +9,23 @@ import type { Queue } from 'bullmq';
 import { toDbDate, todayInIndia, toIsoDate } from '../common/dates.js';
 import type { Env } from '../config/env.schema.js';
 import { EmailRefusedError, EmailService } from '../email/email.service.js';
-import { ReminderEmail } from '../generated/prisma/enums.js';
+import { ReminderDelivery } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  PushGoneError,
+  PushRefusedError,
+  PushService,
+} from '../push/push.service.js';
 import { LATE_DAYS, nextScanDay, SCAN_HOUR } from './reminder-days.js';
 import { buildReminderEmail } from './reminder-email.js';
+import { buildReminderPush } from './reminder-push.js';
 
 export const REMINDER_QUEUE = 'reminders';
 export const SCAN_JOB = 'scan';
 export const EMAIL_JOB = 'email';
+export const PUSH_JOB = 'push';
 
-export interface EmailJobData {
+export interface ReminderJobData {
   reminderId: string;
 }
 
@@ -30,6 +37,25 @@ const DAY = 24 * 60 * 60 * 1000;
  * nothing: starting the API plans the daily scan again, and the scan queues
  * every email that is still waiting.
  */
+/** Hours may have passed since the scan, so this is checked before sending. */
+function isStillTrue(
+  reminder: {
+    daysBefore: number;
+    warrantyEnd: Date;
+    user: { reminderDays: number[]; memberships: { vaultId: string }[] };
+    item: { vaultId: string; warrantyEnd: Date | null };
+  },
+  today: string,
+): boolean {
+  const { user, item, warrantyEnd } = reminder;
+  return (
+    user.reminderDays.includes(reminder.daysBefore) &&
+    user.memberships.some(({ vaultId }) => vaultId === item.vaultId) &&
+    item.warrantyEnd?.getTime() === warrantyEnd.getTime() &&
+    warrantyEnd >= toDbDate(today)
+  );
+}
+
 @Injectable()
 export class ReminderSenderService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ReminderSenderService.name);
@@ -38,6 +64,7 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     @InjectQueue(REMINDER_QUEUE) private readonly queue: Queue,
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
+    private readonly push: PushService,
     private readonly config: ConfigService<Env, true>,
   ) {
     // Without a listener, BullMQ prints every failed connection in full. The
@@ -67,9 +94,11 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     // One statement, so two scans at once can't both write the same reminder.
     const created = await this.prisma.$executeRaw`
       INSERT INTO reminder_logs
-        (id, user_id, item_id, warranty_end, days_before, email, created_at)
+        (id, user_id, item_id, warranty_end, days_before, email, push, created_at)
       SELECT gen_random_uuid()::text, u.id, i.id, i.warranty_end, days,
-             (CASE WHEN u.remind_by_email THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_email,
+             (CASE WHEN u.remind_by_email THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_delivery,
+             (CASE WHEN EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id)
+              THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_delivery,
              now() AT TIME ZONE 'UTC'
       FROM items i
       JOIN vault_members m ON m.vault_id = i.vault_id
@@ -81,26 +110,35 @@ export class ReminderSenderService implements OnApplicationBootstrap {
 
     // Also the ones an earlier scan could not queue or send.
     const waiting = await this.prisma.reminderLog.findMany({
-      where: { email: ReminderEmail.PENDING },
-      select: { id: true },
+      where: {
+        OR: [
+          { email: ReminderDelivery.PENDING },
+          { push: ReminderDelivery.PENDING },
+        ],
+      },
+      select: { id: true, email: true, push: true },
     });
-    // A job with an id that is already in the queue is ignored.
-    await this.queue.addBulk(
-      waiting.map(({ id }) => ({
-        name: EMAIL_JOB,
-        data: { reminderId: id } satisfies EmailJobData,
-        opts: { jobId: id },
-      })),
-    );
-    this.logger.log(
-      `${created} new reminders, ${waiting.length} emails queued`,
-    );
+    // Two jobs, so trouble with one never holds back or repeats the other. A
+    // job with an id that is already in the queue is ignored.
+    const jobs = waiting.flatMap(({ id, email, push }) => {
+      const data: ReminderJobData = { reminderId: id };
+      return [
+        ...(email === ReminderDelivery.PENDING
+          ? [{ name: EMAIL_JOB, data, opts: { jobId: id } }]
+          : []),
+        ...(push === ReminderDelivery.PENDING
+          ? [{ name: PUSH_JOB, data, opts: { jobId: `push-${id}` } }]
+          : []),
+      ];
+    });
+    await this.queue.addBulk(jobs);
+    this.logger.log(`${created} new reminders, ${jobs.length} messages queued`);
   }
 
   /** Throws when it should be tried again. */
   async sendEmail(id: string, today = todayInIndia()): Promise<void> {
     const reminder = await this.prisma.reminderLog.findFirst({
-      where: { id, email: ReminderEmail.PENDING },
+      where: { id, email: ReminderDelivery.PENDING },
       include: {
         user: { include: { memberships: { select: { vaultId: true } } } },
         item: { include: { warranties: { orderBy: { startDate: 'asc' } } } },
@@ -108,21 +146,17 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     });
     if (!reminder) return;
 
-    // Hours may have passed since the scan, so check that it is still true.
     const { user, item } = reminder;
-    const end = item.warrantyEnd;
     if (
       !this.email.isEnabled ||
       !user.remindByEmail ||
-      !user.reminderDays.includes(reminder.daysBefore) ||
-      !user.memberships.some(({ vaultId }) => vaultId === item.vaultId) ||
-      end?.getTime() !== reminder.warrantyEnd.getTime() ||
-      end < toDbDate(today)
+      !isStillTrue(reminder, today)
     ) {
-      await this.finish(id, ReminderEmail.SKIPPED);
+      await this.finishEmail(id, ReminderDelivery.SKIPPED);
       return;
     }
 
+    const end = reminder.warrantyEnd;
     const webUrl = this.config.get('WEB_URL', { infer: true });
     const todayDate = toDbDate(today);
     const email = buildReminderEmail({
@@ -151,20 +185,85 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     } catch (error) {
       if (!(error instanceof EmailRefusedError)) throw error;
       this.logger.error(`Reminder ${id} was refused. ${error.message}`);
-      await this.finish(id, ReminderEmail.FAILED);
+      await this.finishEmail(id, ReminderDelivery.FAILED);
       return;
     }
-    await this.finish(id, ReminderEmail.SENT);
+    await this.finishEmail(id, ReminderDelivery.SENT);
+  }
+
+  /**
+   * Sends to every device of the user. Throws when it should be tried again:
+   * a device that already shows the message then just gets it once more, in
+   * place of the first.
+   */
+  async sendPush(id: string, today = todayInIndia()): Promise<void> {
+    const reminder = await this.prisma.reminderLog.findFirst({
+      where: { id, push: ReminderDelivery.PENDING },
+      include: {
+        user: {
+          include: {
+            memberships: { select: { vaultId: true } },
+            pushDevices: true,
+          },
+        },
+        item: true,
+      },
+    });
+    if (!reminder) return;
+
+    if (!this.push.publicKey || !isStillTrue(reminder, today)) {
+      await this.finishPush(id, ReminderDelivery.SKIPPED);
+      return;
+    }
+
+    const message = buildReminderPush(
+      id,
+      reminder.item,
+      toIsoDate(reminder.warrantyEnd),
+      (reminder.warrantyEnd.getTime() - toDbDate(today).getTime()) / DAY,
+    );
+    let result: ReminderDelivery = ReminderDelivery.SKIPPED;
+    let temporary: unknown;
+    for (const device of reminder.user.pushDevices) {
+      try {
+        await this.push.send(device, message);
+        result = ReminderDelivery.SENT;
+      } catch (error) {
+        if (error instanceof PushGoneError) {
+          await this.prisma.pushSubscription.deleteMany({
+            where: { id: device.id },
+          });
+        } else if (error instanceof PushRefusedError) {
+          this.logger.error(`Notification ${id} was refused. ${error.message}`);
+          if (result !== ReminderDelivery.SENT)
+            result = ReminderDelivery.FAILED;
+        } else {
+          temporary = error;
+        }
+      }
+    }
+    if (temporary) throw temporary;
+    await this.finishPush(id, result);
   }
 
   /** updateMany, because the item or user may be deleted by now. */
-  private async finish(id: string, email: ReminderEmail): Promise<void> {
+  private async finishEmail(
+    id: string,
+    email: ReminderDelivery,
+  ): Promise<void> {
     await this.prisma.reminderLog.updateMany({
       where: { id },
       data: {
         email,
-        emailedAt: email === ReminderEmail.SENT ? new Date() : null,
+        emailedAt: email === ReminderDelivery.SENT ? new Date() : null,
       },
+    });
+  }
+
+  private async finishPush(id: string, push: ReminderDelivery): Promise<void> {
+    await this.prisma.reminderLog.updateMany({
+      where: { id },
+      data: { push },
     });
   }
 }

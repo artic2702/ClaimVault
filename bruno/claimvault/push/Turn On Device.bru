@@ -1,0 +1,21 @@
+meta {
+  name: Turn On Device
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/push/subscription
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "endpoint": "https://fcm.googleapis.com/fcm/send/example",
+    "keys": {
+      "p256dh": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "auth": "aaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+}

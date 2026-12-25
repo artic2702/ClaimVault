@@ -34,6 +34,7 @@ export function ItemPhotos({
     const name = PHOTO_TYPES[type].toLowerCase();
     const add = (text: string) => (
       <Button
+        data-needs-connection=""
         variant="secondary"
         icon="camera"
         onClick={() => setAddingType(type)}

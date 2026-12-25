@@ -1,14 +1,9 @@
 'use client';
 
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BlobImage } from '@/components/BlobImage';
-import { Banner, Button, IconButton } from '@/components/ui';
+import { CameraView, ScannerDialog } from '@/components/ScannerDialog';
+import { Banner, Button } from '@/components/ui';
 import { useBillCamera } from '@/hooks/useBillCamera';
 import { ApiError } from '@/lib/api';
 import { toJpeg } from '@/lib/photo-file';
@@ -42,20 +37,11 @@ export function ReceiptScanner({
   onClose: () => void;
   onScan: (scan: Scan) => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController>(undefined);
   const [bill, setBill] = useState<Blob>();
   const [isUnreadable, setIsUnreadable] = useState(false);
 
-  // As in PhotoViewer: closes before React removes it, so focus goes back.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const read = async (photo: Blob) => {
@@ -95,145 +81,63 @@ export function ReceiptScanner({
 
   const camera = useBillCamera(videoRef, !bill, (photo) => void read(photo));
 
-  const onPick = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    // Lets the same file be picked again.
-    event.target.value = '';
-    if (file) void read(file);
-  };
+  if (bill) {
+    return (
+      <ScannerDialog label="Scan receipt" closeLabel="Cancel" onClose={onClose}>
+        <div className="cv-scanner__view">
+          <div className="cv-scanner__guide">
+            <BlobImage blob={bill} alt="Your bill" />
+          </div>
+          <div className="cv-scanner__reading" role="status">
+            <h2>Reading your bill</h2>
+            <p>
+              This takes a few seconds. You can check every detail before
+              saving.
+            </p>
+          </div>
+        </div>
+        <footer className="cv-scanner__one">
+          <Button
+            block
+            variant="secondary"
+            onClick={() => onScan({ bill, fields: {} })}
+          >
+            Type it myself
+          </Button>
+        </footer>
+      </ScannerDialog>
+    );
+  }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="cv-scanner"
-      data-theme="dark"
-      aria-label="Scan receipt"
-      onCancel={(event) => {
-        // Closing the file picker sends the same event.
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        onClose();
-      }}
+    <ScannerDialog
+      label="Scan receipt"
+      closeLabel="Close camera"
+      onClose={onClose}
+      camera={camera}
     >
-      <header>
-        <IconButton
-          icon="x"
-          label={bill ? 'Cancel' : 'Close camera'}
-          onClick={onClose}
-        />
-        {!bill && camera.hasLight && (
-          <IconButton
-            icon="flashlight"
-            label={camera.isLightOn ? 'Turn off light' : 'Turn on light'}
-            onClick={() => void camera.toggleLight()}
+      <CameraView
+        videoRef={videoRef}
+        camera={camera}
+        subject="bill"
+        hint="Fit the whole bill inside the corners"
+        notice={
+          isUnreadable && (
+            <Banner kind="error" title="This photo can’t be opened">
+              Choose another photo, or take a new one.
+            </Banner>
+          )
+        }
+        shutter={
+          <button
+            type="button"
+            className="cv-scanner__shutter"
+            aria-label="Take photo"
+            onClick={camera.takePhoto}
           />
-        )}
-      </header>
-
-      {bill ? (
-        <>
-          <div className="cv-scanner__view">
-            <div className="cv-scanner__guide">
-              <BlobImage blob={bill} alt="Your bill" />
-            </div>
-            <div className="cv-scanner__reading" role="status">
-              <h2>Reading your bill</h2>
-              <p>
-                This takes a few seconds. You can check every detail before
-                saving.
-              </p>
-            </div>
-          </div>
-          <footer className="cv-scanner__one">
-            <Button
-              block
-              variant="secondary"
-              onClick={() => onScan({ bill, fields: {} })}
-            >
-              Type it myself
-            </Button>
-          </footer>
-        </>
-      ) : (
-        <>
-          <div className="cv-scanner__view">
-            {isUnreadable && (
-              <Banner kind="error" title="This photo can’t be opened">
-                Choose another photo, or take a new one.
-              </Banner>
-            )}
-            {camera.isBlocked ? (
-              <>
-                <Banner kind="warning" title="The camera isn’t available">
-                  Allow the camera in your browser’s settings, or choose a photo
-                  of the bill.
-                </Banner>
-                <Button
-                  block
-                  icon="camera"
-                  className="cv-touch-only"
-                  onClick={() => cameraRef.current?.click()}
-                >
-                  Take photo
-                </Button>
-                <Button
-                  block
-                  variant="secondary"
-                  icon="image"
-                  onClick={() => galleryRef.current?.click()}
-                >
-                  Choose from gallery
-                </Button>
-              </>
-            ) : (
-              <>
-                <div className="cv-scanner__guide">
-                  <video ref={videoRef} autoPlay muted playsInline />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <p>Fit the whole bill inside the corners</p>
-              </>
-            )}
-          </div>
-          {!camera.isBlocked && (
-            <footer>
-              <IconButton
-                icon="image"
-                label="Choose from gallery"
-                onClick={() => galleryRef.current?.click()}
-              />
-              <button
-                type="button"
-                className="cv-scanner__shutter"
-                aria-label="Take photo"
-                onClick={camera.takePhoto}
-              />
-              <span />
-            </footer>
-          )}
-        </>
-      )}
-
-      <input
-        ref={cameraRef}
-        hidden
-        type="file"
-        accept="image/*"
-        capture="environment"
-        aria-label="Take photo"
-        onChange={onPick}
+        }
+        onPick={(file) => void read(file)}
       />
-      <input
-        ref={galleryRef}
-        hidden
-        type="file"
-        accept="image/*"
-        aria-label="Choose from gallery"
-        onChange={onPick}
-      />
-    </dialog>
+    </ScannerDialog>
   );
 }

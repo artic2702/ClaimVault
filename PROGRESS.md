@@ -531,3 +531,42 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Tested with drawn bills only, not with paper ones, and not on a real phone. The camera light is untested.
 - One item per bill, and no Hindi or handwriting.
 - The OCR service must stay on a private network in production.
+
+## Phase 10: Installable App, Notifications and Barcodes
+
+### What Was Built
+- ClaimVault can be installed, with its own icon. On iPhones, the steps are shown.
+- Without internet the app opens and shows items that were opened before, with their photos. Adding and editing wait for a connection.
+- Warranty reminders as notifications on each device where they are turned on.
+- Scan barcode fills in the serial number or IMEI.
+
+### Files and Modules Added
+- **`apps/api/src/push`**: `GET /push`, `PUT /push/subscription`, `POST /push/subscription/remove`, and sending with `web-push`.
+- **`apps/web/public/sw.js`**: the service worker, for notifications and offline reading.
+- **`apps/web`**: the manifest and icons, `PushSwitch`, `InstallRow`, `OfflineGuard`, `BarcodeScanner`, and `ScannerDialog`, which the receipt scanner now shares.
+
+### Database Changes
+- New table `push_subscriptions`: one row for each device.
+- `reminder_logs.push`: how far the notification got. The enum `reminder_email` is now `reminder_delivery`.
+
+### Decisions & Why
+- **Email and notification are separate jobs**, so trouble with one never repeats the other.
+- **Only the push services of Google, Mozilla, Microsoft and Apple are accepted**, as our server sends requests to these addresses.
+- **Network first:** saved copies are only used without a connection, and are deleted at sign-out.
+- **`zxing-wasm` for barcodes**, because Safari and Firefox can't read them. It is served by us and loaded on demand.
+
+### Problems & Fixes
+- Data of the first visit, and the second half of item pages, were not saved for offline use. Both are now.
+- The offline message stayed after the connection came back. The app now asks again.
+- The product code on a box is easily mistaken for the serial number. It is recognised and explained.
+
+### Test Results
+- API: all e2e tests pass (16 new), and all 47 unit tests (25 new).
+- Browser (Edge, production build): offline reading (12 checks), barcodes with a fake camera (11), notifications and installing pass.
+- A real notification arrived in Edge through Microsoft's push service.
+- The earlier flows pass again: items, vaults, photos, warranties, reminders, service history and receipts.
+
+### Open Issues
+- Not tested on a real phone. Phones need https, which comes with Phase 11.
+- No editing without a connection.
+- Changing the VAPID keys turns notifications off on every device.

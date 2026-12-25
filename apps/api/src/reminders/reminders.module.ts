@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthModule } from '../auth/auth.module.js';
 import type { Env } from '../config/env.schema.js';
 import { EmailModule } from '../email/email.module.js';
+import { PushModule } from '../push/push.module.js';
 import {
   REMINDER_QUEUE,
   ReminderSenderService,
@@ -16,6 +17,7 @@ import { RemindersService } from './reminders.service.js';
   imports: [
     AuthModule,
     EmailModule,
+    PushModule,
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

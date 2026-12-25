@@ -60,6 +60,8 @@ Photos need an S3 bucket. Fill in the `S3_` values in `apps/api/.env`:
 
 Reminder emails are optional. Without a key, reminders only show on the Alerts page. To send them, create a [Resend](https://resend.com) API key with sending access and set `RESEND_API_KEY` in `apps/api/.env`. Until you verify your own domain and set `EMAIL_FROM`, Resend only delivers to the address you signed up with.
 
+Phone notifications are optional too. Run `npx web-push generate-vapid-keys` once in `apps/api`, and put the pair in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Without it, the switch isn't shown. Offline reading works only in the production build (`npm run build`, then `npm start`).
+
 ### 2. Start PostgreSQL, Redis and the OCR service
 
 ```powershell
@@ -100,7 +102,7 @@ npm test
 npm run test:e2e
 ```
 
-The e2e tests create and use their own `claimvault_test` database, with a fake S3, a fake email service and a stand-in for the OCR service.
+The e2e tests create and use their own `claimvault_test` database, with a fake S3, fake email and push services, and a stand-in for the OCR service.
 
 The OCR service has its own tests. They need Python 3.12, and the first run downloads the models. From `services/ocr`:
 

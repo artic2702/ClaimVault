@@ -1,4 +1,6 @@
-const API_BASE_URL =
+import { reportAnswer } from '@/lib/connection';
+
+export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
 const NO_REFRESH_PATHS = new Set([
@@ -83,6 +85,8 @@ export async function apiFetch<T>(
       res = await performFetch();
     }
   }
+
+  reportAnswer(res.headers.has('X-Saved'));
 
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const payload: unknown = isJson ? await res.json() : null;

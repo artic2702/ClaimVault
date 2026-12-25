@@ -3,8 +3,9 @@ import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import {
   EMAIL_JOB,
-  type EmailJobData,
+  PUSH_JOB,
   REMINDER_QUEUE,
+  type ReminderJobData,
   ReminderSenderService,
   SCAN_JOB,
 } from './reminder-sender.service.js';
@@ -18,12 +19,14 @@ export class RemindersProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<EmailJobData>): Promise<void> {
+  async process(job: Job<ReminderJobData>): Promise<void> {
     switch (job.name) {
       case SCAN_JOB:
         return this.sender.scan();
       case EMAIL_JOB:
         return this.sender.sendEmail(job.data.reminderId);
+      case PUSH_JOB:
+        return this.sender.sendPush(job.data.reminderId);
       default:
         throw new Error(`Unknown job "${job.name}"`);
     }

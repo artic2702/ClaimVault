@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { LoadError } from '@/components/LoadError';
+import { PushBlockedBanner, PushSwitch } from '@/components/PushSwitch';
 import { useToast } from '@/components/ToastProvider';
 import {
   AppBar,
@@ -44,6 +45,7 @@ export default function NotificationSettingsPage() {
         <h1 className="cv-desk-only">Notifications</h1>
         {settings ? (
           <>
+            <PushBlockedBanner />
             <Card title="How we remind you" flush>
               <Switch
                 label="Email"
@@ -51,6 +53,7 @@ export default function NotificationSettingsPage() {
                 checked={settings.remindByEmail}
                 onCheckedChange={(remindByEmail) => change({ remindByEmail })}
               />
+              <PushSwitch />
             </Card>
             <Card title="When we remind you">
               <ChoiceGroup

@@ -1,0 +1,103 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '@/lib/api';
+import { isApplePhone, isInstalled } from '@/lib/install';
+import { registerServiceWorker } from '@/lib/service-worker';
+
+const PUSH_KEY = ['push'];
+
+/**
+ * hidden: the server has no keys. install: iPhones only allow notifications
+ * for apps on the home screen.
+ */
+export type PushStatus =
+  'on' | 'off' | 'blocked' | 'unsupported' | 'install' | 'hidden';
+
+interface PushState {
+  publicKey: string | null;
+  endpoints: string[];
+}
+
+async function currentSubscription() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window))
+    return null;
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+}
+
+async function readStatus(state: PushState): Promise<PushStatus> {
+  if (!state.publicKey) return 'hidden';
+  if (
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    !('Notification' in window)
+  ) {
+    return isApplePhone() && !isInstalled() ? 'install' : 'unsupported';
+  }
+  if (Notification.permission === 'denied') return 'blocked';
+  // Both must agree: another person may have signed in on this device.
+  const subscription = await currentSubscription();
+  return subscription && state.endpoints.includes(subscription.endpoint)
+    ? 'on'
+    : 'off';
+}
+
+/** Whether this device shows notifications for this account. */
+export function usePush() {
+  return useQuery({
+    queryKey: PUSH_KEY,
+    queryFn: async () => {
+      const state = await apiFetch<PushState>('/push');
+      return {
+        publicKey: state.publicKey,
+        status: await readStatus(state),
+      };
+    },
+    // The permission can change in the settings of the phone at any time.
+    staleTime: 0,
+  });
+}
+
+async function turnOn(publicKey: string) {
+  // Must come first: browsers only show the question right after a tap.
+  if ((await Notification.requestPermission()) !== 'granted') return;
+  await registerServiceWorker();
+  const { pushManager } = await navigator.serviceWorker.ready;
+  // One made with an older key of the server would be refused.
+  await (await pushManager.getSubscription())?.unsubscribe();
+  const subscription = await pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: publicKey,
+  });
+  const { endpoint, keys } = subscription.toJSON();
+  try {
+    await apiFetch('/push/subscription', {
+      method: 'PUT',
+      body: JSON.stringify({ endpoint, keys }),
+    });
+  } catch (error) {
+    await subscription.unsubscribe();
+    throw error;
+  }
+}
+
+export async function turnOffPush() {
+  const subscription = await currentSubscription();
+  if (!subscription) return;
+  // First here, so this device is silent even if the server can't be reached.
+  const { endpoint } = subscription;
+  await subscription.unsubscribe();
+  await apiFetch('/push/subscription/remove', {
+    method: 'POST',
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
+export function useSwitchPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** The key turns it on, null turns it off. */
+    mutationFn: (publicKey: string | null) =>
+      publicKey ? turnOn(publicKey) : turnOffPush(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: PUSH_KEY }),
+  });
+}

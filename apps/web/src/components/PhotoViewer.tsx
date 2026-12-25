@@ -126,7 +126,12 @@ export function PhotoViewer({
         <IconButton icon="x" label="Close photo" onClick={onClose} />
         <b>{label}</b>
         {onDelete && (
-          <IconButton icon="trash-2" label="Delete photo" onClick={onDelete} />
+          <IconButton
+            icon="trash-2"
+            label="Delete photo"
+            data-needs-connection=""
+            onClick={onDelete}
+          />
         )}
         <a
           className="cv-iconbtn"
