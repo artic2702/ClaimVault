@@ -33,30 +33,61 @@ interface Upload {
   signal: AbortSignal;
 }
 
+/** Sends a photo that is already a small JPEG. */
+async function uploadJpeg(
+  itemId: string,
+  type: PhotoType,
+  jpeg: Blob,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+) {
+  const path = `/items/${itemId}/photos`;
+  const { id, upload } = await apiFetch<NewPhoto>(path, {
+    method: 'POST',
+    body: JSON.stringify({ type, size: jpeg.size }),
+    signal,
+  });
+  // The last percent is for the check that the photo arrived.
+  await putFile(
+    upload,
+    jpeg,
+    (percent) => onProgress(Math.min(percent, 99)),
+    signal,
+  );
+  return apiFetch<ItemPhoto>(`${path}/${id}/complete`, {
+    method: 'POST',
+    signal,
+  });
+}
+
 export function useUploadPhoto(itemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ type, file, onProgress, signal }: Upload) => {
-      const path = `/items/${itemId}/photos`;
-      const jpeg = await toJpeg(file, type === 'PRODUCT');
-      const { id, upload } = await apiFetch<NewPhoto>(path, {
-        method: 'POST',
-        body: JSON.stringify({ type, size: jpeg.size }),
+    mutationFn: async ({ type, file, onProgress, signal }: Upload) =>
+      uploadJpeg(
+        itemId,
+        type,
+        await toJpeg(file, type === 'PRODUCT'),
+        onProgress,
         signal,
-      });
-      // The last percent is for the check that the photo arrived.
-      await putFile(
-        upload,
-        jpeg,
-        (percent) => onProgress(Math.min(percent, 99)),
-        signal,
-      );
-      return apiFetch<ItemPhoto>(`${path}/${id}/complete`, {
-        method: 'POST',
-        signal,
-      });
-    },
+      ),
     onSuccess: () => refreshPhotos(queryClient, itemId),
+  });
+}
+
+/** Adds the scanned bill to the item that was just made from it. */
+export function useAttachBill() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, bill }: { itemId: string; bill: Blob }) =>
+      uploadJpeg(
+        itemId,
+        'RECEIPT',
+        bill,
+        () => {},
+        new AbortController().signal,
+      ),
+    onSuccess: (_, { itemId }) => refreshPhotos(queryClient, itemId),
   });
 }
 
