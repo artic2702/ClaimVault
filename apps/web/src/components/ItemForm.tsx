@@ -354,11 +354,6 @@ export function ItemForm({ item }: { item?: Item }) {
             <h2>Or type the details</h2>
           </>
         )}
-        {scan?.problem && (
-          <Banner kind="warning" title={scan.problem.title}>
-            {scan.problem.text}
-          </Banner>
-        )}
         {isRead &&
           (toCheck.length > 0 ? (
             <Banner

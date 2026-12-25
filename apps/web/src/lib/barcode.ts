@@ -1,4 +1,5 @@
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+import { isImei } from '@/lib/bill/fields';
 
 // Served by us: the library would fetch it from another company's server.
 prepareZXingModule({
@@ -20,16 +21,6 @@ export type BarcodeResult =
   /** Several, and we can't know which one is right. */
   | { kind: 'several' }
   | { kind: 'none' };
-
-/** The last digit is a checksum, as in the OCR service. */
-export function isImei(text: string): boolean {
-  if (!/^\d{15}$/.test(text)) return false;
-  const sum = [...text].reduce((total, digit, i) => {
-    const value = Number(digit) * (1 + (i % 2));
-    return total + (value > 9 ? value - 9 : value);
-  }, 0);
-  return sum % 10 === 0;
-}
 
 export function chooseCode(
   codes: { text: string; format: string }[],

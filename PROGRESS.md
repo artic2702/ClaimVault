@@ -570,3 +570,20 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - Not tested on a real phone. Phones need https, which comes with Phase 11.
 - No editing without a connection.
 - Changing the VAPID keys turns notifications off on every device.
+
+## Reading Bills on the User's Device
+
+### What Changed
+- Scan receipt now reads the bill in the browser, in a worker. The photo is no longer sent to our server for reading. It is still saved with the item.
+- When a photo is blurred, or the name or price is missing, the user can scan again, use what was found, or type the details.
+- Values from an unclear photo are always marked "please check".
+
+### Decisions & Why
+- **Free hosting:** the Python OCR service ran out of memory at 512 MB, the size of a free server.
+- **Models:** PP-OCRv6 tiny finds the text and PP-OCRv6 small, compressed to 8 bits, reads it. On 40 public receipt photos this mix read more words than with the small finding model (94.7% against 92.3%).
+- **One thread:** more needs special headers that can block photos from storage.
+- The rules in `apps/web/src/lib/bill` are those of `services/ocr`, tested with the same readings. The service and `POST /receipts/scan` are kept, but the app doesn't use them.
+
+### Open Issues
+- The first scan downloads about 20 MB.
+- Not tested on a real phone, in Safari, or with real Indian paper bills.
