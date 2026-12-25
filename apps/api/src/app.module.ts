@@ -12,6 +12,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { PhotosModule } from './photos/photos.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
+import { ServicesModule } from './services/services.module.js';
 import { WarrantiesModule } from './warranties/warranties.module.js';
 import { VaultsModule } from './vaults/vaults.module.js';
 
@@ -39,6 +40,7 @@ import { VaultsModule } from './vaults/vaults.module.js';
     ItemsModule,
     PhotosModule,
     WarrantiesModule,
+    ServicesModule,
     RemindersModule,
   ],
   controllers: [AppController],
