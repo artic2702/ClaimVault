@@ -114,6 +114,8 @@ py -3.12 -m venv .venv
 
 ## Hosting
 
+**Live:** https://claim-vault-iota.vercel.app (the first visit after a quiet time can take about a minute)
+
 Made to run on free plans: Vercel (web app), Render (API and Redis), Neon (PostgreSQL) and S3 (photos).
 
 1. **Neon:** create a project in Singapore and copy the connection string without pooling.
