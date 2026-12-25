@@ -1,4 +1,3 @@
-import { apiFetch } from '@/lib/api';
 import type { ItemFormValues } from '@/lib/validations/item';
 
 export type ScanField = keyof ItemFormValues;
@@ -7,19 +6,6 @@ export type ScanField = keyof ItemFormValues;
 export type ScannedFields = Partial<
   Record<ScanField, { value: string; sure: boolean }>
 >;
-
-export async function readReceipt(
-  bill: Blob,
-  signal: AbortSignal,
-): Promise<ScannedFields> {
-  const body = new FormData();
-  body.append('photo', bill, 'bill.jpg');
-  const { fields } = await apiFetch<{ fields: ScannedFields }>(
-    '/receipts/scan',
-    { method: 'POST', body, signal },
-  );
-  return fields;
-}
 
 /** The size of the small picture that looksLikeBill checks. */
 export const CHECK_WIDTH = 48;
