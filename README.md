@@ -58,7 +58,7 @@ Photos need an S3 bucket. Fill in the `S3_` values in `apps/api/.env`:
 
 - **IAM user:** allow only `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on `arn:aws:s3:::YOUR-BUCKET/items/*`, then create an access key.
 
-Reminder emails are optional. Without a key, reminders only show on the Alerts page. To send them, create a [Resend](https://resend.com) API key with sending access and set `RESEND_API_KEY` in `apps/api/.env`. Until you verify your own domain and set `EMAIL_FROM`, Resend only delivers to the address you signed up with.
+Emails are optional. Without a key, reminders only show on the Alerts page, and addresses can't be confirmed or passwords reset. To send them, create a [Resend](https://resend.com) API key with sending access and set `RESEND_API_KEY` in `apps/api/.env`. Until you verify your own domain and set `EMAIL_FROM`, Resend only delivers to the address you signed up with.
 
 Phone notifications are optional too. Run `npx web-push generate-vapid-keys` once in `apps/api`, and put the pair in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Without it, the switch isn't shown. Offline reading works only in the production build (`npm run build`, then `npm start`).
 
