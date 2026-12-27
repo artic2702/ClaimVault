@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { Banner, BottomSheet, ListRow, Switch } from '@/components/ui';
 import {
+  PermissionUnansweredError,
   PushServiceError,
   usePush,
   useSwitchPush,
@@ -16,6 +17,7 @@ import { isApplePhone, isInstalled } from '@/lib/install';
 const HINTS: Record<Exclude<PushStatus, 'hidden'>, string> = {
   on: 'On this device',
   off: 'On this device',
+  again: 'Turn this on again, so your phone can ask you',
   blocked: 'Blocked in the settings of this device',
   unsupported: 'This browser can’t show them',
   install: 'First add ClaimVault to your home screen, from Profile',
@@ -26,6 +28,7 @@ export function PushSwitch() {
   const { data: push } = usePush();
   const change = useSwitchPush();
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [isAllowOpen, setAllowOpen] = useState(false);
   if (!push || push.status === 'hidden') return null;
   const { status, publicKey } = push;
   const isOn = change.isPending ? change.variables !== null : status === 'on';
@@ -40,7 +43,7 @@ export function PushSwitch() {
             : HINTS[status]
         }
         checked={isOn}
-        disabled={change.isPending || (status !== 'on' && status !== 'off')}
+        disabled={change.isPending || !['on', 'off', 'again'].includes(status)}
         onCheckedChange={(on) =>
           change.mutate(on ? publicKey : null, {
             // After a clear "no", PushBlockedBanner explains it instead.
@@ -50,10 +53,17 @@ export function PushSwitch() {
             },
             onError: (error) => {
               if (error instanceof PushServiceError) setHelpOpen(true);
+              else if (error instanceof PermissionUnansweredError)
+                setAllowOpen(true);
               else toast('That wasn’t saved. Try again.');
             },
           })
         }
+      />
+      <AllowSheet
+        open={isAllowOpen}
+        lastStep="Come back here and turn on Phone notification."
+        onClose={() => setAllowOpen(false)}
       />
       <BottomSheet
         open={isHelpOpen}
