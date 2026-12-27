@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { Banner, BottomSheet, ListRow, Switch } from '@/components/ui';
@@ -90,7 +91,8 @@ function allowSteps(): string[] {
   if (isInstalled())
     return [
       'Press and hold the ClaimVault icon on your home screen, then tap App info.',
-      'Tap Notifications, and allow them.',
+      'Tap Notifications, and turn on every switch there.',
+      'Close ClaimVault fully: swipe it away from your recent apps. Then open it again.',
     ];
   return [
     'Tap the icon beside the web address, then Permissions, and allow notifications.',
@@ -129,31 +131,60 @@ export function PushTestRow() {
   const { data: push } = usePush();
   const test = useTestPush();
   const [isOpen, setOpen] = useState(false);
-  if (push?.status !== 'on') return null;
+  const isOn = push?.status === 'on';
   return (
     <>
-      <ListRow
-        title="Send a test notification"
-        detail={test.isPending ? 'Sending…' : 'It arrives in a few seconds'}
-        onClick={() =>
-          !test.isPending &&
-          test.mutate(undefined, {
-            onSuccess: () => toast('Test notification sent'),
-            onError: (error) => toast(errorText(error)),
-          })
-        }
-      />
-      <ListRow
-        title="Nothing arrived?"
-        detail="Your phone may be blocking ClaimVault"
-        onClick={() => setOpen(true)}
-      />
+      {isOn && (
+        <>
+          <ListRow
+            title="Send a test notification"
+            detail={test.isPending ? 'Sending…' : 'It arrives in a few seconds'}
+            onClick={() =>
+              !test.isPending &&
+              test.mutate(undefined, {
+                onSuccess: (isShown) => {
+                  if (isShown) toast('Test notification sent');
+                  // The switch asks the phone, so no settings are needed.
+                  else if (Notification.permission === 'default')
+                    toast('It didn’t arrive. Turn on Phone notification again.');
+                  else setOpen(true);
+                },
+                onError: (error) => toast(errorText(error)),
+              })
+            }
+          />
+          <ListRow
+            title="Nothing arrived?"
+            detail="Your phone may be blocking ClaimVault"
+            onClick={() => setOpen(true)}
+          />
+        </>
+      )}
+      {/* Stays open when a failed test turns the switch off. */}
       <AllowSheet
         open={isOpen}
-        lastStep="Come back here and send a test notification."
+        lastStep="Come back here. If Phone notification is off, turn it on, then send a test."
         onClose={() => setOpen(false)}
       />
     </>
+  );
+}
+
+/** On the first page, as nobody opens the settings to see if this still works. */
+export function PushStoppedBanner() {
+  const router = useRouter();
+  const { data: push } = usePush();
+  if (!push?.isWanted || !['again', 'blocked', 'off'].includes(push.status))
+    return null;
+  return (
+    <Banner
+      kind="warning"
+      title="Phone notifications stopped"
+      actionLabel="Turn on again"
+      onAction={() => router.push('/dashboard/alerts/settings')}
+    >
+      Your phone has to allow them again. This happens after you install the app.
+    </Banner>
   );
 }
 

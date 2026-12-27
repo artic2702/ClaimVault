@@ -2,6 +2,7 @@
 
 import { EndsNextCard } from '@/components/EndsNextCard';
 import { LoadError } from '@/components/LoadError';
+import { PushStoppedBanner } from '@/components/PushSwitch';
 import { VaultSwitcher } from '@/components/VaultSwitcher';
 import {
   ButtonLink,
@@ -54,6 +55,7 @@ export default function DashboardPage() {
         </div>
         <VaultSwitcher />
       </div>
+      <PushStoppedBanner />
 
       {queries.some((query) => query.isError) ? (
         <LoadError
