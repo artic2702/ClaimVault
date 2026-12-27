@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { Banner, BottomSheet, ListRow, Switch } from '@/components/ui';
 import {
+  PushServiceError,
   usePush,
   useSwitchPush,
   useTestPush,
@@ -24,27 +25,52 @@ export function PushSwitch() {
   const toast = useToast();
   const { data: push } = usePush();
   const change = useSwitchPush();
+  const [isHelpOpen, setHelpOpen] = useState(false);
   if (!push || push.status === 'hidden') return null;
   const { status, publicKey } = push;
   const isOn = change.isPending ? change.variables !== null : status === 'on';
 
   return (
-    <Switch
-      label="Phone notification"
-      hint={HINTS[status]}
-      checked={isOn}
-      disabled={change.isPending || (status !== 'on' && status !== 'off')}
-      onCheckedChange={(on) =>
-        change.mutate(on ? publicKey : null, {
-          // After a clear "no", PushBlockedBanner explains it instead.
-          onSuccess: (allowed) => {
-            if (!allowed && Notification.permission !== 'denied')
-              toast('Your phone didn’t allow it. Try again and tap Allow.');
-          },
-          onError: () => toast('That wasn’t saved. Try again.'),
-        })
-      }
-    />
+    <>
+      <Switch
+        label="Phone notification"
+        hint={
+          change.isPending && isOn
+            ? 'Waiting for your device. If it asks, tap Allow.'
+            : HINTS[status]
+        }
+        checked={isOn}
+        disabled={change.isPending || (status !== 'on' && status !== 'off')}
+        onCheckedChange={(on) =>
+          change.mutate(on ? publicKey : null, {
+            // After a clear "no", PushBlockedBanner explains it instead.
+            onSuccess: (allowed) => {
+              if (!allowed && Notification.permission !== 'denied')
+                toast('Your phone didn’t allow it. Try again and tap Allow.');
+            },
+            onError: (error) => {
+              if (error instanceof PushServiceError) setHelpOpen(true);
+              else toast('That wasn’t saved. Try again.');
+            },
+          })
+        }
+      />
+      <BottomSheet
+        open={isHelpOpen}
+        title="Your browser didn’t connect"
+        onClose={() => setHelpOpen(false)}
+      >
+        <ol className="cv-steps">
+          <li>
+            In Brave, open Settings, then Privacy and security, and turn on “Use
+            Google services for push messaging”.
+          </li>
+          <li>Close Brave fully, and open it again.</li>
+          <li>Come back here and turn on Phone notification.</li>
+        </ol>
+        <p>In another browser, check your connection, or try Chrome or Edge.</p>
+      </BottomSheet>
+    </>
   );
 }
 
