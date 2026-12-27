@@ -5,8 +5,8 @@ import { ConfirmEmailBanner } from '@/components/ConfirmEmailBanner';
 import { LoadError } from '@/components/LoadError';
 import {
   PushBlockedBanner,
+  PushHelpRow,
   PushSwitch,
-  PushTestRow,
 } from '@/components/PushSwitch';
 import { useToast } from '@/components/ToastProvider';
 import {
@@ -60,7 +60,7 @@ export default function NotificationSettingsPage() {
                 onCheckedChange={(remindByEmail) => change({ remindByEmail })}
               />
               <PushSwitch />
-              <PushTestRow />
+              <PushHelpRow />
             </Card>
             <Card title="When we remind you">
               <ChoiceGroup

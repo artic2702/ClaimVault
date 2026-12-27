@@ -198,48 +198,6 @@ export async function turnOffPush() {
   });
 }
 
-const SHOW_TIME = 10_000;
-/** Chrome lists a notification for a moment before the phone refuses it. */
-const REFUSE_TIME = 2_000;
-
-const wait = (time: number) =>
-  new Promise((resolve) => setTimeout(resolve, time));
-
-async function shownTags(): Promise<string[]> {
-  const { ready } = navigator.serviceWorker;
-  return (await (await ready).getNotifications()).map(({ tag }) => tag);
-}
-
-/**
- * Shows a notification on this device within seconds. False if none appeared:
- * the server only hears that it was sent, not that the phone dropped it.
- */
-export function useTestPush() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const subscription = await currentSubscription();
-      const before = await shownTags();
-      await apiFetch('/push/test', {
-        method: 'POST',
-        body: JSON.stringify({ endpoint: subscription?.endpoint ?? '' }),
-      });
-      const end = Date.now() + SHOW_TIME;
-      while (Date.now() < end) {
-        if ((await shownTags()).some((tag) => !before.includes(tag))) {
-          await wait(REFUSE_TIME);
-          return Notification.permission === 'granted';
-        }
-        if (Notification.permission !== 'granted') return false;
-        await wait(300);
-      }
-      return false;
-    },
-    // The server or the phone may have found out that this device is gone.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: PUSH_KEY }),
-  });
-}
-
 export function useSwitchPush() {
   const queryClient = useQueryClient();
   return useMutation({

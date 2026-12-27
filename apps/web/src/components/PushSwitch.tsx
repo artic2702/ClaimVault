@@ -9,10 +9,8 @@ import {
   PushServiceError,
   usePush,
   useSwitchPush,
-  useTestPush,
   type PushStatus,
 } from '@/hooks/usePush';
-import { errorText } from '@/lib/api';
 import { isApplePhone, isInstalled } from '@/lib/install';
 
 const HINTS: Record<Exclude<PushStatus, 'hidden'>, string> = {
@@ -61,11 +59,7 @@ export function PushSwitch() {
           })
         }
       />
-      <AllowSheet
-        open={isAllowOpen}
-        lastStep="Come back here and turn on Phone notification."
-        onClose={() => setAllowOpen(false)}
-      />
+      <AllowSheet open={isAllowOpen} onClose={() => setAllowOpen(false)} />
       <BottomSheet
         open={isHelpOpen}
         title="Your browser didn’t connect"
@@ -102,21 +96,15 @@ function allowSteps(): string[] {
 }
 
 /** The phone has its own setting, apart from the answer given in the app. */
-function AllowSheet({
-  lastStep,
-  ...sheet
-}: {
-  open: boolean;
-  lastStep: string;
-  onClose: () => void;
-}) {
+function AllowSheet(sheet: { open: boolean; onClose: () => void }) {
   return (
     <BottomSheet title="Allow notifications" {...sheet}>
       {sheet.open && (
         <ol className="cv-steps">
-          {[...allowSteps(), lastStep].map((step) => (
+          {allowSteps().map((step) => (
             <li key={step}>{step}</li>
           ))}
+          <li>Come back here. If Phone notification is off, turn it on.</li>
         </ol>
       )}
     </BottomSheet>
@@ -127,46 +115,18 @@ function AllowSheet({
  * Only while this device gets notifications. The browser can say yes while the
  * phone still blocks the app, and no website can see that. Only the user can.
  */
-export function PushTestRow() {
-  const toast = useToast();
+export function PushHelpRow() {
   const { data: push } = usePush();
-  const test = useTestPush();
   const [isOpen, setOpen] = useState(false);
-  const isOn = push?.status === 'on';
+  if (push?.status !== 'on') return null;
   return (
     <>
-      {isOn && (
-        <>
-          <ListRow
-            title="Send a test notification"
-            detail={test.isPending ? 'Sending…' : 'It arrives in a few seconds'}
-            onClick={() =>
-              !test.isPending &&
-              test.mutate(undefined, {
-                onSuccess: (isShown) => {
-                  if (isShown) toast('Test notification sent');
-                  // The switch asks the phone, so no settings are needed.
-                  else if (Notification.permission === 'default')
-                    toast('It didn’t arrive. Turn on Phone notification again.');
-                  else setOpen(true);
-                },
-                onError: (error) => toast(errorText(error)),
-              })
-            }
-          />
-          <ListRow
-            title="Nothing arrived?"
-            detail="Your phone may be blocking ClaimVault"
-            onClick={() => setOpen(true)}
-          />
-        </>
-      )}
-      {/* Stays open when a failed test turns the switch off. */}
-      <AllowSheet
-        open={isOpen}
-        lastStep="Come back here. If Phone notification is off, turn it on, then send a test."
-        onClose={() => setOpen(false)}
+      <ListRow
+        title="Notifications not arriving?"
+        detail="Your phone may be blocking ClaimVault"
+        onClick={() => setOpen(true)}
       />
+      <AllowSheet open={isOpen} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -204,11 +164,7 @@ export function PushBlockedBanner() {
       >
         Turn them on for ClaimVault in the settings of your phone or browser.
       </Banner>
-      <AllowSheet
-        open={isOpen}
-        lastStep="Come back here and turn on Phone notification."
-        onClose={() => setOpen(false)}
-      />
+      <AllowSheet open={isOpen} onClose={() => setOpen(false)} />
     </>
   );
 }
