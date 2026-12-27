@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { Banner, BottomSheet, ListRow, Switch } from '@/components/ui';
 import {
+  PermissionUnansweredError,
   PushServiceError,
   usePush,
   useSwitchPush,
@@ -26,6 +27,7 @@ export function PushSwitch() {
   const { data: push } = usePush();
   const change = useSwitchPush();
   const [isHelpOpen, setHelpOpen] = useState(false);
+  const [isAllowOpen, setAllowOpen] = useState(false);
   if (!push || push.status === 'hidden') return null;
   const { status, publicKey } = push;
   const isOn = change.isPending ? change.variables !== null : status === 'on';
@@ -50,10 +52,17 @@ export function PushSwitch() {
             },
             onError: (error) => {
               if (error instanceof PushServiceError) setHelpOpen(true);
+              else if (error instanceof PermissionUnansweredError)
+                setAllowOpen(true);
               else toast('That wasn’t saved. Try again.');
             },
           })
         }
+      />
+      <AllowSheet
+        open={isAllowOpen}
+        lastStep="Come back here and turn on Phone notification."
+        onClose={() => setAllowOpen(false)}
       />
       <BottomSheet
         open={isHelpOpen}

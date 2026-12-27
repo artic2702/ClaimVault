@@ -60,18 +60,16 @@ export function usePush() {
 /** The browser could not reach its push service, or never answered. */
 export class PushServiceError extends Error {}
 
+/** Nobody answered the permission question. Some phones never show it. */
+export class PermissionUnansweredError extends Error {}
+
 const ANSWER_TIME = 20_000;
 
 /** Some browsers never answer, which would leave the switch waiting forever. */
-function subscribeInTime(publicKey: string): Promise<PushSubscription> {
+function inTime<T>(answer: Promise<T>, late: Error): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new PushServiceError('No answer')),
-      ANSWER_TIME,
-    );
-    subscribe(publicKey)
-      .then(resolve, reject)
-      .finally(() => clearTimeout(timer));
+    const timer = setTimeout(() => reject(late), ANSWER_TIME);
+    answer.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }
 
@@ -92,8 +90,15 @@ async function subscribe(publicKey: string): Promise<PushSubscription> {
 /** False if the user, or the phone, did not allow it. */
 async function turnOn(publicKey: string): Promise<boolean> {
   // Must come first: browsers only show the question right after a tap.
-  if ((await Notification.requestPermission()) !== 'granted') return false;
-  const subscription = await subscribeInTime(publicKey);
+  const permission = await inTime(
+    Notification.requestPermission(),
+    new PermissionUnansweredError(),
+  );
+  if (permission !== 'granted') return false;
+  const subscription = await inTime(
+    subscribe(publicKey),
+    new PushServiceError('No answer'),
+  );
   const { endpoint, keys } = subscription.toJSON();
   try {
     await apiFetch('/push/subscription', {
