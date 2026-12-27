@@ -92,6 +92,7 @@ function allowSteps(): string[] {
     return [
       'Press and hold the ClaimVault icon on your home screen, then tap App info.',
       'Tap Notifications, and turn on every switch there.',
+      'Do the same for Chrome, or the browser you installed it with. It shows the notifications.',
       'Close ClaimVault fully: swipe it away from your recent apps. Then open it again.',
     ];
   return [
