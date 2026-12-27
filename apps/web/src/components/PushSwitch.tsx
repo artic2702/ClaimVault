@@ -34,7 +34,11 @@ export function PushSwitch() {
     <>
       <Switch
         label="Phone notification"
-        hint={HINTS[status]}
+        hint={
+          change.isPending && isOn
+            ? 'Waiting for your device. If it asks, tap Allow.'
+            : HINTS[status]
+        }
         checked={isOn}
         disabled={change.isPending || (status !== 'on' && status !== 'off')}
         onCheckedChange={(on) =>
@@ -53,7 +57,7 @@ export function PushSwitch() {
       />
       <BottomSheet
         open={isHelpOpen}
-        title="Your browser has notifications off"
+        title="Your browser didn’t connect"
         onClose={() => setHelpOpen(false)}
       >
         <ol className="cv-steps">
