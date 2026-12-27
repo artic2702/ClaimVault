@@ -1,0 +1,21 @@
+meta {
+  name: Confirm Email
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth/confirm-email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "copy it from the link in the email"
+  }
+}
+
+docs {
+  The part after token= in the link.
+}

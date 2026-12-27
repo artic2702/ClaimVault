@@ -136,6 +136,18 @@ describe('Reminders (e2e)', () => {
       expect(await states()).toEqual([]);
     });
 
+    it('never emails an address that is not confirmed', async () => {
+      await ctx.prisma.user.update({
+        where: { id: priya.id },
+        data: { emailConfirmedAt: null },
+      });
+      await addEnding(7);
+      await scan();
+      expect(subjects()).toEqual([]);
+      expect(await states()).toEqual(['SKIPPED']);
+      expect((await reminders()).unread).toBe(1);
+    });
+
     it('catches up after two missed days, with the real days left', async () => {
       await addEnding(5);
       await scan();

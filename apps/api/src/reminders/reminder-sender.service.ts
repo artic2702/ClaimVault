@@ -96,7 +96,8 @@ export class ReminderSenderService implements OnApplicationBootstrap {
       INSERT INTO reminder_logs
         (id, user_id, item_id, warranty_end, days_before, email, push, created_at)
       SELECT gen_random_uuid()::text, u.id, i.id, i.warranty_end, days,
-             (CASE WHEN u.remind_by_email THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_delivery,
+             (CASE WHEN u.remind_by_email AND u.email_confirmed_at IS NOT NULL
+              THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_delivery,
              (CASE WHEN EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id)
               THEN 'PENDING' ELSE 'SKIPPED' END)::reminder_delivery,
              now() AT TIME ZONE 'UTC'
@@ -150,6 +151,8 @@ export class ReminderSenderService implements OnApplicationBootstrap {
     if (
       !this.email.isEnabled ||
       !user.remindByEmail ||
+      // Or anyone could make us email a stranger.
+      !user.emailConfirmedAt ||
       !isStillTrue(reminder, today)
     ) {
       await this.finishEmail(id, ReminderDelivery.SKIPPED);
