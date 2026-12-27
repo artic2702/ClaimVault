@@ -2,8 +2,14 @@
 
 import { useState } from 'react';
 import { useToast } from '@/components/ToastProvider';
-import { Banner, BottomSheet, Switch } from '@/components/ui';
-import { usePush, useSwitchPush, type PushStatus } from '@/hooks/usePush';
+import { Banner, BottomSheet, ListRow, Switch } from '@/components/ui';
+import {
+  usePush,
+  useSwitchPush,
+  useTestPush,
+  type PushStatus,
+} from '@/hooks/usePush';
+import { errorText } from '@/lib/api';
 
 const HINTS: Record<Exclude<PushStatus, 'hidden'>, string> = {
   on: 'On this device',
@@ -30,6 +36,27 @@ export function PushSwitch() {
       onCheckedChange={(on) =>
         change.mutate(on ? publicKey : null, {
           onError: () => toast('That wasn’t saved. Try again.'),
+        })
+      }
+    />
+  );
+}
+
+/** Only while this device gets notifications. */
+export function PushTestRow() {
+  const toast = useToast();
+  const { data: push } = usePush();
+  const test = useTestPush();
+  if (push?.status !== 'on') return null;
+  return (
+    <ListRow
+      title="Send a test notification"
+      detail={test.isPending ? 'Sending…' : 'It arrives in a few seconds'}
+      onClick={() =>
+        !test.isPending &&
+        test.mutate(undefined, {
+          onSuccess: () => toast('Test notification sent'),
+          onError: (error) => toast(errorText(error)),
         })
       }
     />

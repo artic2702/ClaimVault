@@ -92,6 +92,22 @@ export async function turnOffPush() {
   });
 }
 
+/** Shows a notification on this device within seconds. */
+export function useTestPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const subscription = await currentSubscription();
+      await apiFetch('/push/test', {
+        method: 'POST',
+        body: JSON.stringify({ endpoint: subscription?.endpoint ?? '' }),
+      });
+    },
+    // The server may have found out that this device is gone.
+    onError: () => queryClient.invalidateQueries({ queryKey: PUSH_KEY }),
+  });
+}
+
 export function useSwitchPush() {
   const queryClient = useQueryClient();
   return useMutation({
