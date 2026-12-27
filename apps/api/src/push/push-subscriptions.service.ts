@@ -1,7 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PushSubscriptionDto } from './dto/push-subscription.dto.js';
-import { PushService } from './push.service.js';
+import { PushGoneError, PushService } from './push.service.js';
 
 /** Enough for every phone and computer of one person. */
 const MAX_DEVICES = 10;
@@ -14,6 +20,8 @@ export interface PushState {
 
 @Injectable()
 export class PushSubscriptionsService {
+  private readonly logger = new Logger(PushSubscriptionsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly push: PushService,
@@ -54,5 +62,36 @@ export class PushSubscriptionsService {
     await this.prisma.pushSubscription.deleteMany({
       where: { userId, endpoint },
     });
+  }
+
+  /** Straight away and only to this device, so the user sees if it works. */
+  async sendTest(userId: string, endpoint: string): Promise<void> {
+    const device = await this.prisma.pushSubscription.findFirst({
+      where: { userId, endpoint },
+    });
+    if (!device || !this.push.publicKey) throw this.deviceGone();
+    try {
+      await this.push.send(device, {
+        id: randomUUID(),
+        title: 'Notifications work',
+        body: 'We’ll remind you here before a warranty ends.',
+        path: '/dashboard/alerts',
+      });
+    } catch (error) {
+      if (error instanceof PushGoneError) {
+        await this.remove(userId, endpoint);
+        throw this.deviceGone();
+      }
+      this.logger.error(`No test notification for user ${userId}`, error);
+      throw new ServiceUnavailableException(
+        'We couldn’t send the notification. Try again later.',
+      );
+    }
+  }
+
+  private deviceGone(): NotFoundException {
+    return new NotFoundException(
+      'This device isn’t connected any more. Turn on Phone notification again.',
+    );
   }
 }
