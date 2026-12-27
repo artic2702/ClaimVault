@@ -8,7 +8,10 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       'Keep your household’s purchases, bills and warranties in one place',
     start_url: '/dashboard',
-    scope: '/',
+    // Must not cover the service worker, whose scope is "/". If it does, Chrome
+    // on Android passes notifications to the installed app, where they can get
+    // lost without an error. Otherwise Chrome shows them itself.
+    scope: '/dashboard',
     display: 'standalone',
     background_color: '#f5f5f4',
     theme_color: '#ffffff',
