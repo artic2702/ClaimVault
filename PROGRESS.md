@@ -636,3 +636,4 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - 3 more e2e tests (238 in all). In Edge, one arrived through the real push service in about a second. Not tried on a phone yet.
 - **Found on a real phone:** the switch was on, but the phone still blocked the installed app. The phone has its own setting, and a website can't see it. **Nothing arrived?** now gives the steps, and dismissing the permission question is explained too.
 - **Brave can't register for push by default:** `subscribe()` fails with "push service error", even with permission. The switch only said "That wasn't saved". It now names the Brave setting. Checked in Brave, and Chrome and Edge register fine.
+- **The switch could stay grey forever** (seen on a Samsung phone): some browsers never answer when asked to connect. It now says what it waits for, and gives up after 20 seconds with help. The permission question itself has no time limit.
