@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { ConfirmEmailBanner } from '@/components/ConfirmEmailBanner';
 import { LoadError } from '@/components/LoadError';
 import { PushBlockedBanner, PushSwitch } from '@/components/PushSwitch';
 import { useToast } from '@/components/ToastProvider';
@@ -45,6 +46,7 @@ export default function NotificationSettingsPage() {
         <h1 className="cv-desk-only">Notifications</h1>
         {settings ? (
           <>
+            <ConfirmEmailBanner />
             <PushBlockedBanner />
             <Card title="How we remind you" flush>
               <Switch

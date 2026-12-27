@@ -200,7 +200,7 @@ if (API) {
         if (!path.startsWith('/push')) {
           event.respondWith(fromNetworkOrSaved(request, DATA, request.url));
         }
-      } else if (/^\/auth\/(login|logout|register)$/.test(path)) {
+      } else if (/^\/auth\/(login|logout|register|reset-password)$/.test(path)) {
         event.waitUntil(clearPrivate());
       } else if (path === '/auth/refresh') {
         event.respondWith(

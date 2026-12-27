@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { PublicUser } from '@/lib/validations/auth';
@@ -16,6 +16,14 @@ async function fetchCurrentUser(): Promise<PublicUser | null> {
     }
     throw err;
   }
+}
+
+/** After signing out, so the next person sees nothing of this one. */
+export function forgetUser(queryClient: QueryClient) {
+  queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null);
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== 'auth',
+  });
 }
 
 const neverChanges = () => () => undefined;

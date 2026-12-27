@@ -23,6 +23,7 @@ function LoginForm() {
   const queryClient = useQueryClient();
 
   const justRegistered = searchParams.get('registered') === 'true';
+  const justReset = searchParams.get('reset') === 'true';
   const from = pageAfterLogin(searchParams.get('from'));
   const redirectTo =
     from ?? (justRegistered ? '/dashboard/welcome' : '/dashboard');
@@ -73,6 +74,11 @@ function LoginForm() {
             Sign in to continue.
           </Banner>
         )}
+        {justReset && !error && (
+          <Banner kind="success" title="Password changed">
+            Sign in with your new password.
+          </Banner>
+        )}
         {error && (
           <Banner
             kind="error"
@@ -104,6 +110,11 @@ function LoginForm() {
         >
           Sign in
         </Button>
+        <p className="cv-auth__swap">
+          <Link href="/forgot-password" className="cv-link">
+            Forgot your password?
+          </Link>
+        </p>
         <p className="cv-auth__swap">
           New to ClaimVault?{' '}
           <Link

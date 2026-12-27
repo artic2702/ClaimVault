@@ -6,6 +6,12 @@ import {
 
 const SESSION_HINT_COOKIE = 'auth_session';
 const AUTH_ROUTES = new Set(['/login', '/register']);
+/** Opened from an email or the sign-in page, also by a signed-in user. */
+const LINK_ROUTES = new Set([
+  '/forgot-password',
+  '/reset-password',
+  '/confirm-email',
+]);
 
 /**
  * Online, the browser only talks to the web app, so the sign-in cookies belong
@@ -42,7 +48,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
-  if (API_URL && AUTH_ROUTES.has(pathname)) {
+  if (API_URL && (AUTH_ROUTES.has(pathname) || LINK_ROUTES.has(pathname))) {
     // The free API sleeps when unused and takes a minute to wake up. It can
     // start while the visitor is still typing.
     event.waitUntil(fetch(new URL('/api', API_URL)).catch(() => {}));
@@ -52,5 +58,13 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/dashboard/:path*', '/login', '/register'],
+  matcher: [
+    '/api/:path*',
+    '/dashboard/:path*',
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/confirm-email',
+  ],
 };

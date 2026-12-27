@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { ConfirmEmailBanner } from '@/components/ConfirmEmailBanner';
 import { LoadError } from '@/components/LoadError';
 import {
   Button,
@@ -32,6 +33,7 @@ export default function AlertsPage() {
           </Button>
         )}
       </div>
+      <ConfirmEmailBanner />
       {!data ? (
         isError ? (
           <LoadError title="Your alerts didn’t load" onRetry={() => refetch()} />
