@@ -57,6 +57,9 @@ export function usePush() {
   });
 }
 
+/** The browser could not reach its push service. Brave turns it off itself. */
+export class PushServiceError extends Error {}
+
 /** False if the user, or the phone, did not allow it. */
 async function turnOn(publicKey: string): Promise<boolean> {
   // Must come first: browsers only show the question right after a tap.
@@ -65,10 +68,13 @@ async function turnOn(publicKey: string): Promise<boolean> {
   const { pushManager } = await navigator.serviceWorker.ready;
   // One made with an older key of the server would be refused.
   await (await pushManager.getSubscription())?.unsubscribe();
-  const subscription = await pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: publicKey,
-  });
+  const subscription = await pushManager
+    .subscribe({ userVisibleOnly: true, applicationServerKey: publicKey })
+    .catch((error: unknown) => {
+      throw error instanceof DOMException && error.name === 'AbortError'
+        ? new PushServiceError(error.message)
+        : error;
+    });
   const { endpoint, keys } = subscription.toJSON();
   try {
     await apiFetch('/push/subscription', {
