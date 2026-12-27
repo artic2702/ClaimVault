@@ -634,3 +634,4 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 ### Added Later: Test Notification
 - **Send a test notification**, under Notifications once Phone notification is on. It goes straight to that one device (`POST /push/test`), so nobody has to wait for a real reminder to see if it works.
 - 3 more e2e tests (238 in all). In Edge, one arrived through the real push service in about a second. Not tried on a phone yet.
+- **Found on a real phone:** the switch was on, but the phone still blocked the installed app. The phone has its own setting, and a website can't see it. **Nothing arrived?** now gives the steps, and dismissing the permission question is explained too.
