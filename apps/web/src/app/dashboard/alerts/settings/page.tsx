@@ -3,7 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { ConfirmEmailBanner } from '@/components/ConfirmEmailBanner';
 import { LoadError } from '@/components/LoadError';
-import { PushBlockedBanner, PushSwitch } from '@/components/PushSwitch';
+import {
+  PushBlockedBanner,
+  PushSwitch,
+  PushTestRow,
+} from '@/components/PushSwitch';
 import { useToast } from '@/components/ToastProvider';
 import {
   AppBar,
@@ -56,6 +60,7 @@ export default function NotificationSettingsPage() {
                 onCheckedChange={(remindByEmail) => change({ remindByEmail })}
               />
               <PushSwitch />
+              <PushTestRow />
             </Card>
             <Card title="When we remind you">
               <ChoiceGroup

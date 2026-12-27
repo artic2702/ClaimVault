@@ -57,9 +57,10 @@ export function usePush() {
   });
 }
 
-async function turnOn(publicKey: string) {
+/** False if the user, or the phone, did not allow it. */
+async function turnOn(publicKey: string): Promise<boolean> {
   // Must come first: browsers only show the question right after a tap.
-  if ((await Notification.requestPermission()) !== 'granted') return;
+  if ((await Notification.requestPermission()) !== 'granted') return false;
   await registerServiceWorker();
   const { pushManager } = await navigator.serviceWorker.ready;
   // One made with an older key of the server would be refused.
@@ -78,6 +79,7 @@ async function turnOn(publicKey: string) {
     await subscription.unsubscribe();
     throw error;
   }
+  return true;
 }
 
 export async function turnOffPush() {
@@ -92,12 +94,31 @@ export async function turnOffPush() {
   });
 }
 
+/** Shows a notification on this device within seconds. */
+export function useTestPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const subscription = await currentSubscription();
+      await apiFetch('/push/test', {
+        method: 'POST',
+        body: JSON.stringify({ endpoint: subscription?.endpoint ?? '' }),
+      });
+    },
+    // The server may have found out that this device is gone.
+    onError: () => queryClient.invalidateQueries({ queryKey: PUSH_KEY }),
+  });
+}
+
 export function useSwitchPush() {
   const queryClient = useQueryClient();
   return useMutation({
     /** The key turns it on, null turns it off. */
-    mutationFn: (publicKey: string | null) =>
-      publicKey ? turnOn(publicKey) : turnOffPush(),
+    mutationFn: async (publicKey: string | null) => {
+      if (publicKey) return turnOn(publicKey);
+      await turnOffPush();
+      return true;
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: PUSH_KEY }),
   });
 }

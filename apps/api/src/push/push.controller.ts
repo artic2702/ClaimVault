@@ -8,11 +8,12 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { type AuthUser, JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import {
+  PushDeviceDto,
   PushSubscriptionDto,
-  RemovePushSubscriptionDto,
 } from './dto/push-subscription.dto.js';
 import {
   type PushState,
@@ -43,8 +44,18 @@ export class PushController {
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @CurrentUser() user: AuthUser,
-    @Body() dto: RemovePushSubscriptionDto,
+    @Body() dto: PushDeviceDto,
   ): Promise<void> {
     return this.subscriptions.remove(user.id, dto.endpoint);
+  }
+
+  @Post('test')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  sendTest(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: PushDeviceDto,
+  ): Promise<void> {
+    return this.subscriptions.sendTest(user.id, dto.endpoint);
   }
 }
