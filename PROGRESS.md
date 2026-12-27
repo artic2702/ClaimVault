@@ -607,3 +607,26 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 ### Open Issues
 - Not tested on a real phone, and the daily call of `/wake` by Vercel has not been seen yet.
 - The first visit after a quiet time can take about a minute.
+
+## Phase 12: Confirming Emails and Forgotten Passwords
+
+### What Was Built
+- **Confirm your email:** registering sends a link that works for 7 days. Reminder emails only go to confirmed addresses, so nobody can make ClaimVault email a stranger. Alerts and Notifications say so and can send another link.
+- **Forgot your password:** a link from the sign-in page that works once, for 1 hour. A new password signs out every device and turns off their notifications.
+- **`email_links`** table and `EmailLinksService`: one link per user and purpose, stored as a hash, at most one email a minute.
+- **`buildEmail`**: the layout of the reminder email, now shared by all emails.
+
+### Decisions & Why
+- **Signing in works without confirming.** Without an own domain, Resend only delivers to the account's owner, so everyone else would be locked out.
+- **The page asks for a tap** before confirming, because some email programs open every link to check it.
+- **"Forgot password" always answers the same**, before the email is sent, so it doesn't tell who has an account.
+- **A reset deletes the refresh tokens** instead of revoking them. A revoked token that comes back signs out every device, so an old laptop could have kept signing out the new session.
+
+### Tested
+- 235 API e2e tests, 16 of them new, and 47 unit tests. The whole flow in a browser against a production build, with a stand-in for Resend.
+
+### Open Issues
+- Existing accounts start unconfirmed and get no reminder emails until they confirm.
+- Without an own domain, only the Resend account's owner receives these links.
+- After a reset, an old device keeps working for up to 15 minutes, until its access token ends.
+- Registering still says when an email is already taken.

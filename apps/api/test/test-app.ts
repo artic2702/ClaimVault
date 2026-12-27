@@ -29,6 +29,7 @@ export interface TestContext {
   storage: FakeStorage;
   email: FakeEmail;
   push: FakePush;
+  /** With a confirmed email, so reminders can reach them. */
   createUser(name: string): Promise<TestUser>;
   reset(): Promise<void>;
 }
@@ -79,6 +80,10 @@ export async function createTestApp(): Promise<TestContext> {
         email: `${userName.toLowerCase()}@example.com`,
         passwordHash: 'not-a-real-hash',
         name: userName,
+      });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { emailConfirmedAt: new Date() },
       });
       const token = await app.get(JwtService).signAsync(
         { sub: user.id, email: user.email },

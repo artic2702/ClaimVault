@@ -21,13 +21,19 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password'),
 });
 
+export const forgotPasswordSchema = registerSchema.pick({ email: true });
+export const resetPasswordSchema = registerSchema.pick({ password: true });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export interface PublicUser {
   id: string;
   email: string;
   name: string;
+  isEmailConfirmed: boolean;
   createdAt: string;
 }
 

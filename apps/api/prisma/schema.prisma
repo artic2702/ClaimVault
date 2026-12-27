@@ -72,25 +72,50 @@ enum ReminderDelivery {
 }
 
 model User {
-  id            String             @id @default(uuid())
-  email         String             @unique
-  passwordHash  String             @map("password_hash")
-  name          String
-  remindByEmail Boolean            @default(true) @map("remind_by_email")
+  id               String             @id @default(uuid())
+  email            String             @unique
+  passwordHash     String             @map("password_hash")
+  name             String
+  /// When the user opened a link we sent there. Until then, no reminder emails.
+  emailConfirmedAt DateTime?          @map("email_confirmed_at")
+  remindByEmail    Boolean            @default(true) @map("remind_by_email")
   /// How many days before a warranty ends. Any of 30, 7 and 1; empty means never.
-  reminderDays  Int[]              @default([30, 7, 1]) @map("reminder_days")
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
-  refreshTokens RefreshToken[]
-  personalVault Vault?
-  memberships   VaultMember[]
-  itemsAdded    Item[]
-  photosAdded   ItemPhoto[]
-  servicesAdded ServiceRecord[]
-  reminders     ReminderLog[]
-  pushDevices   PushSubscription[]
+  reminderDays     Int[]              @default([30, 7, 1]) @map("reminder_days")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  refreshTokens    RefreshToken[]
+  personalVault    Vault?
+  memberships      VaultMember[]
+  itemsAdded       Item[]
+  photosAdded      ItemPhoto[]
+  servicesAdded    ServiceRecord[]
+  reminders        ReminderLog[]
+  pushDevices      PushSubscription[]
+  emailLinks       EmailLink[]
 
   @@map("users")
+}
+
+enum EmailLinkPurpose {
+  CONFIRM_EMAIL
+  RESET_PASSWORD
+
+  @@map("email_link_purpose")
+}
+
+/// The secret in a link we emailed. A new link replaces the older one.
+model EmailLink {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  purpose   EmailLinkPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
+  @@map("email_links")
 }
 
 /// A phone or browser that shows our notifications.

@@ -19,6 +19,11 @@ import {
 } from './auth-cookies.js';
 import { AuthService, type PublicUser } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
+import {
+  ConfirmEmailDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/email-link.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { type AuthUser, JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -47,6 +52,40 @@ export class AuthController {
     );
     setAuthCookies(res, accessToken, refreshToken);
     return { user };
+  }
+
+  /** Sends the link again. The first one goes out after registering. */
+  @UseGuards(JwtAuthGuard)
+  @Post('confirm-email/send')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  sendConfirmation(@CurrentUser() user: AuthUser): Promise<void> {
+    return this.authService.sendConfirmation(user.id);
+  }
+
+  @Post('confirm-email')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  confirmEmail(@Body() { token }: ConfirmEmailDto): Promise<void> {
+    return this.authService.confirmEmail(token);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  forgotPassword(@Body() { email }: ForgotPasswordDto): Promise<void> {
+    return this.authService.forgotPassword(email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async resetPassword(
+    @Body() { token, password }: ResetPasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.authService.resetPassword(token, password);
+    clearAuthCookies(res);
   }
 
   @UseGuards(JwtAuthGuard)
