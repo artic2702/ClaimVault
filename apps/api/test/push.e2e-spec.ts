@@ -110,7 +110,6 @@ describe('Push notifications (e2e)', () => {
       await request(server).get('/api/push').expect(401);
       await request(server).put('/api/push/subscription').expect(401);
       await request(server).post('/api/push/subscription/remove').expect(401);
-      await request(server).post('/api/push/test').expect(401);
     });
 
     it('turns on, twice without harm, and off', async () => {
@@ -155,36 +154,6 @@ describe('Push notifications (e2e)', () => {
       ['a broken key', { ...PHONE, keys: { ...PHONE.keys, p256dh: 'x' } }],
     ])('refuses %s', async (_, body) => {
       await turnOn(priya, body as typeof PHONE).expect(400);
-    });
-  });
-
-  describe('a test notification', () => {
-    const sendTest = (user: TestUser) =>
-      call(user, 'post', '/push/test', { endpoint: PHONE.endpoint });
-
-    it('reaches only the device that asked', async () => {
-      await turnOn(priya);
-      await turnOn(priya, LAPTOP);
-      await sendTest(priya).expect(204);
-      expect(ctx.push.sent).toMatchObject([
-        { endpoint: PHONE.endpoint, title: 'Notifications work' },
-      ]);
-    });
-
-    it('never reaches the device of someone else', async () => {
-      await turnOn(priya);
-      await sendTest(rahul).expect(404);
-      expect(ctx.push.sent).toHaveLength(0);
-    });
-
-    it('forgets a device that is gone, and keeps one after a hiccup', async () => {
-      await turnOn(priya);
-      ctx.push.errors.set(PHONE.endpoint, new Error('busy'));
-      await sendTest(priya).expect(503);
-      expect(await endpoints(priya)).toEqual([PHONE.endpoint]);
-      ctx.push.errors.set(PHONE.endpoint, new PushGoneError('gone'));
-      await sendTest(priya).expect(404);
-      expect(await endpoints(priya)).toEqual([]);
     });
   });
 

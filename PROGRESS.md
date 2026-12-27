@@ -644,3 +644,5 @@ Single `/auth/refresh` completes (`finally { refreshPromise = null }`)
 - After allowing the app in Android's settings, it has to be closed fully and opened again before Chrome notices.
 - With the fix, notifications arrived in the installed app when open, in the background and locked. On the user's phone it still said "sent" with nothing shown, although the app was allowed.
 - **Chrome now shows the notifications itself.** The manifest's scope is `/dashboard` instead of `/`, so it no longer covers the service worker. Chrome then doesn't pass notifications to the installed app, the step where they get lost. On the emulator they arrive even with the app's own notifications blocked, and a tap opens the app. The cost: they are labelled Chrome, and signing in inside the app shows a small address bar. Installed apps have to be installed again to get this. Not checked on an iPhone.
+- **Confirmed by the user on 27 Dec 2026:** after installing the app again, the notification appears.
+- **The test button is removed**, as planned: `POST /push/test`, its row, 3 e2e tests (235 left) and the Bruno request. The help stays, now as **Notifications not arriving?**

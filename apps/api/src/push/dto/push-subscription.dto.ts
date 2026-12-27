@@ -45,8 +45,7 @@ function IsPushEndpoint(): PropertyDecorator {
     });
 }
 
-/** One device that is already known. */
-export class PushDeviceDto {
+export class RemovePushSubscriptionDto {
   @IsString()
   @MaxLength(1000)
   endpoint!: string;
