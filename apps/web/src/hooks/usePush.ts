@@ -7,10 +7,12 @@ const PUSH_KEY = ['push'];
 
 /**
  * hidden: the server has no keys. install: iPhones only allow notifications
- * for apps on the home screen.
+ * for apps on the home screen. again: it was on, but this device has to allow it
+ * once more. Android does that after installing: the app starts without the
+ * permission of the website, and Chrome drops its notifications without a word.
  */
 export type PushStatus =
-  'on' | 'off' | 'blocked' | 'unsupported' | 'install' | 'hidden';
+  'on' | 'off' | 'again' | 'blocked' | 'unsupported' | 'install' | 'hidden';
 
 interface PushState {
   publicKey: string | null;
@@ -36,9 +38,9 @@ async function readStatus(state: PushState): Promise<PushStatus> {
   if (Notification.permission === 'denied') return 'blocked';
   // Both must agree: another person may have signed in on this device.
   const subscription = await currentSubscription();
-  return subscription && state.endpoints.includes(subscription.endpoint)
-    ? 'on'
-    : 'off';
+  if (!subscription || !state.endpoints.includes(subscription.endpoint))
+    return 'off';
+  return Notification.permission === 'granted' ? 'on' : 'again';
 }
 
 /** Whether this device shows notifications for this account. */

@@ -17,6 +17,7 @@ import { isApplePhone, isInstalled } from '@/lib/install';
 const HINTS: Record<Exclude<PushStatus, 'hidden'>, string> = {
   on: 'On this device',
   off: 'On this device',
+  again: 'Turn this on again, so your phone can ask you',
   blocked: 'Blocked in the settings of this device',
   unsupported: 'This browser can’t show them',
   install: 'First add ClaimVault to your home screen, from Profile',
@@ -42,7 +43,7 @@ export function PushSwitch() {
             : HINTS[status]
         }
         checked={isOn}
-        disabled={change.isPending || (status !== 'on' && status !== 'off')}
+        disabled={change.isPending || !['on', 'off', 'again'].includes(status)}
         onCheckedChange={(on) =>
           change.mutate(on ? publicKey : null, {
             // After a clear "no", PushBlockedBanner explains it instead.
